@@ -59,6 +59,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return ResponsiveScaffold(
       title: 'Pusat Notifikasi',
       currentRoute: '/notifikasi',
@@ -68,11 +70,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           tooltip: 'Segarkan Notifikasi',
           onPressed: _loadNotifications,
         ),
-        TextButton.icon(
-          onPressed: _notifications.isEmpty ? null : _markAllAsRead,
-          icon: const Icon(LucideIcons.checkCheck, size: 16),
-          label: const Text('Tandai Dibaca'),
-        ),
+        if (isMobile)
+          IconButton(
+            onPressed: _notifications.isEmpty ? null : _markAllAsRead,
+            icon: const Icon(LucideIcons.checkCheck, size: 19),
+            tooltip: 'Tandai Semua Dibaca',
+          )
+        else
+          TextButton.icon(
+            onPressed: _notifications.isEmpty ? null : _markAllAsRead,
+            icon: const Icon(LucideIcons.checkCheck, size: 16),
+            label: const Text('Tandai Dibaca'),
+          ),
       ],
       body: _isLoading
           ? const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()))

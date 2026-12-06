@@ -32,59 +32,89 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Container(
-            width: 520,
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: AppTheme.surface(context),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryLight.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(LucideIcons.calendarPlus, color: AppTheme.primary, size: 20),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (ctx) {
+        final isMobileDialog = MediaQuery.of(ctx).size.width < 600;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => Dialog(
+            insetPadding: EdgeInsets.symmetric(horizontal: isMobileDialog ? 16 : 40, vertical: 24),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            child: Container(
+              width: 520,
+              padding: EdgeInsets.all(isMobileDialog ? 18 : 28),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
                             children: [
-                              Text(
-                                'Catat Kegiatan Magang',
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(LucideIcons.calendarPlus, color: AppTheme.primary, size: 20),
                               ),
-                              Text(
-                                'Dokumentasikan aktivitas harian magang Anda',
-                                style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Catat Kegiatan Magang',
+                                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                                    ),
+                                    Text(
+                                      'Dokumentasikan aktivitas harian magang Anda',
+                                      style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: Icon(LucideIcons.x, size: 18, color: AppTheme.mutedText(context)),
-                      ),
-                    ],
-                  ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: Icon(LucideIcons.x, size: 18, color: AppTheme.mutedText(context)),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 20),
                   Divider(color: AppTheme.borderSubtleColor(context), height: 1),
                   const SizedBox(height: 20),
+
+                  // Timestamp Lock Notice (Mencegah pengisian rapel di akhir periode)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(LucideIcons.lock, size: 14, color: AppTheme.primary),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Timestamp Lock Aktif: Pengisian logbook hanya diizinkan maksimal 3 hari terakhir (H-3 s.d. hari ini) untuk menjaga keaslian jurnal.',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.primary, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
 
                   // Date Picker Row
                   Row(
@@ -97,11 +127,16 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
                             const SizedBox(height: 6),
                             InkWell(
                               onTap: () async {
+                                final now = DateTime.now();
+                                final minAllowedDate = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 3));
+                                final maxAllowedDate = DateTime(now.year, now.month, now.day);
                                 final picked = await showDatePicker(
                                   context: context,
-                                  initialDate: selectedDate,
-                                  firstDate: DateTime(2025),
-                                  lastDate: DateTime(2030),
+                                  initialDate: selectedDate.isBefore(minAllowedDate)
+                                      ? minAllowedDate
+                                      : (selectedDate.isAfter(maxAllowedDate) ? maxAllowedDate : selectedDate),
+                                  firstDate: minAllowedDate,
+                                  lastDate: maxAllowedDate,
                                 );
                                 if (picked != null) {
                                   setDialogState(() => selectedDate = picked);
@@ -236,8 +271,9 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
               ),
             ),
           ),
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

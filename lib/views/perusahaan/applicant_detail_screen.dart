@@ -72,11 +72,13 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
     final posisi = app?.vacancy?.posisi ?? 'Web Developer';
     final currentStatus = app?.status ?? _selectedStatus;
 
+    final isMobile = MediaQuery.of(context).size.width < 650;
+
     return ResponsiveScaffold(
       title: 'Review Berkas Pelamar',
       currentRoute: '/perusahaan/pelamar',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
         child: Center(
           child: Container(
             constraints: const BoxConstraints(maxWidth: 800),
@@ -298,6 +300,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
   }
 
   Widget _buildAIScoreContent(BuildContext context, AIMatchResult result) {
+    final isMobile = MediaQuery.of(context).size.width < 650;
     final tierColor = result.compositeLabel == 'Sangat Direkomendasikan'
         ? const Color(0xFF10B981)
         : (result.compositeLabel == 'Direkomendasikan'
@@ -305,7 +308,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
             : const Color(0xFFEF4444));
 
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: EdgeInsets.all(isMobile ? 18 : 28),
       decoration: BoxDecoration(
         color: AppTheme.surface(context),
         borderRadius: BorderRadius.circular(20),
@@ -331,13 +334,15 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         Text(
                           'Evaluasi AI Otomatis',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
                         ),
-                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
@@ -351,6 +356,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       'Skor komposit dari SVM, Logistic Regression, dan Naive Bayes',
                       style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
@@ -358,10 +364,11 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               // Skor bulat besar
               Container(
-                width: 56,
-                height: 56,
+                width: isMobile ? 46 : 56,
+                height: isMobile ? 46 : 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: tierColor.withValues(alpha: 0.12),
@@ -370,7 +377,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                 child: Center(
                   child: Text(
                     result.compositeScore.round().toString(),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: tierColor),
+                    style: TextStyle(fontSize: isMobile ? 16 : 20, fontWeight: FontWeight.w900, color: tierColor),
                   ),
                 ),
               ),
@@ -380,39 +387,66 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
           Divider(color: AppTheme.borderSubtleColor(context), height: 1),
           const SizedBox(height: 14),
 
-          // 3 Model scores side by side
-          Row(
-            children: [
-              Expanded(
-                child: _buildMiniModelScore(context,
-                  icon: LucideIcons.shieldCheck,
-                  label: 'SVM',
-                  value: result.svmTier,
-                  color: result.svmTier == 'Sangat Cocok'
-                      ? const Color(0xFF10B981)
-                      : (result.svmTier == 'Cukup Sesuai' ? const Color(0xFFF59E0B) : const Color(0xFFEF4444)),
+          // 3 Model scores (responsive)
+          if (isMobile) ...[
+            _buildMiniModelScore(
+              context,
+              icon: LucideIcons.shieldCheck,
+              label: 'SVM Matcher',
+              value: result.svmTier,
+              color: result.svmTier == 'Sangat Cocok'
+                  ? const Color(0xFF10B981)
+                  : (result.svmTier == 'Cukup Sesuai' ? const Color(0xFFF59E0B) : const Color(0xFFEF4444)),
+            ),
+            const SizedBox(height: 8),
+            _buildMiniModelScore(
+              context,
+              icon: LucideIcons.checkCircle2,
+              label: 'Logistic Regression',
+              value: '${result.acceptanceProbability.round()}% Peluang',
+              color: result.isLikelyAccepted ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+            ),
+            const SizedBox(height: 8),
+            _buildMiniModelScore(
+              context,
+              icon: LucideIcons.compass,
+              label: 'Naive Bayes Domain',
+              value: result.predictedDomain,
+              color: const Color(0xFF8B5CF6),
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(
+                  child: _buildMiniModelScore(context,
+                    icon: LucideIcons.shieldCheck,
+                    label: 'SVM',
+                    value: result.svmTier,
+                    color: result.svmTier == 'Sangat Cocok'
+                        ? const Color(0xFF10B981)
+                        : (result.svmTier == 'Cukup Sesuai' ? const Color(0xFFF59E0B) : const Color(0xFFEF4444)),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMiniModelScore(context,
-                  icon: LucideIcons.checkCircle2,
-                  label: 'Logistic Reg.',
-                  value: '${result.acceptanceProbability.round()}%',
-                  color: result.isLikelyAccepted ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMiniModelScore(context,
+                    icon: LucideIcons.checkCircle2,
+                    label: 'Logistic Reg.',
+                    value: '${result.acceptanceProbability.round()}%',
+                    color: result.isLikelyAccepted ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMiniModelScore(context,
-                  icon: LucideIcons.compass,
-                  label: 'Naive Bayes',
-                  value: result.predictedDomain,
-                  color: const Color(0xFF8B5CF6),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMiniModelScore(context,
+                    icon: LucideIcons.compass,
+                    label: 'Naive Bayes',
+                    value: result.predictedDomain,
+                    color: const Color(0xFF8B5CF6),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           const SizedBox(height: 14),
 
           // Skill match bar
@@ -459,6 +493,49 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
               ],
             ),
           ),
+
+          if (result.explanations.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2563EB).withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(LucideIcons.eye, size: 14, color: Color(0xFF2563EB)),
+                      SizedBox(width: 6),
+                      Text(
+                        'Explainable AI (Alasan Pembobotan Skor)',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ...result.explanations.map((line) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context), height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

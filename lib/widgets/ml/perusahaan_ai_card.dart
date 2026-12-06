@@ -238,26 +238,40 @@ class _PerusahaanAICardState extends ConsumerState<PerusahaanAICard> {
     final perlu = results.where((r) => r.compositeLabel == 'Perlu Pertimbangan').length;
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: const Color(0xFF10B981).withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.2)),
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
         children: [
-          const Icon(LucideIcons.barChart3, size: 16, color: Color(0xFF10B981)),
-          const SizedBox(width: 10),
-          Text(
-            '${results.length} Pelamar Dievaluasi AI',
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.barChart3, size: 16, color: Color(0xFF10B981)),
+              const SizedBox(width: 8),
+              Text(
+                '${results.length} Pelamar Dievaluasi AI',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
-          const Spacer(),
-          _buildMiniStat('⭐', '$sangatRekomen', const Color(0xFF10B981)),
-          const SizedBox(width: 10),
-          _buildMiniStat('✓', '$rekomen', const Color(0xFFF59E0B)),
-          const SizedBox(width: 10),
-          _buildMiniStat('?', '$perlu', const Color(0xFFEF4444)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildMiniStat('⭐', '$sangatRekomen', const Color(0xFF10B981)),
+              const SizedBox(width: 10),
+              _buildMiniStat('✓', '$rekomen', const Color(0xFFF59E0B)),
+              const SizedBox(width: 10),
+              _buildMiniStat('?', '$perlu', const Color(0xFFEF4444)),
+            ],
+          ),
         ],
       ),
     );
@@ -345,20 +359,47 @@ class _PerusahaanAICardState extends ConsumerState<PerusahaanAICard> {
                             fontWeight: FontWeight.w700,
                             color: AppTheme.text(context),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${result.matchedSkillsCount}/${result.totalRequiredSkills} Skill Cocok • ${result.predictedDomain}',
                           style: TextStyle(fontSize: 11, color: AppTheme.mutedText(context)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                        if (isMobile) ...[
+                          const SizedBox(height: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: tierColor.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              result.compositeLabel == 'Sangat Direkomendasikan'
+                                  ? '⭐ Sangat Cocok'
+                                  : (result.compositeLabel == 'Direkomendasikan'
+                                      ? '✓ Cocok'
+                                      : '? Pertimbangan'),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: tierColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
 
                   // Score circle
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: isMobile ? 40 : 48,
+                    height: isMobile ? 40 : 48,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: scoreColor.withValues(alpha: 0.12),
@@ -368,37 +409,38 @@ class _PerusahaanAICardState extends ConsumerState<PerusahaanAICard> {
                       child: Text(
                         result.compositeScore.round().toString(),
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: isMobile ? 13 : 15,
                           fontWeight: FontWeight.w900,
                           color: scoreColor,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
 
-                  // Tier badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: tierColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      result.compositeLabel == 'Sangat Direkomendasikan'
-                          ? '⭐ Sangat Cocok'
-                          : (result.compositeLabel == 'Direkomendasikan'
-                              ? '✓ Cocok'
-                              : '? Pertimbangan'),
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: tierColor,
+                  // Tier badge (Desktop/Tablet inline)
+                  if (!isMobile) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: tierColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        result.compositeLabel == 'Sangat Direkomendasikan'
+                            ? '⭐ Sangat Cocok'
+                            : (result.compositeLabel == 'Direkomendasikan'
+                                ? '✓ Cocok'
+                                : '? Pertimbangan'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: tierColor,
+                        ),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(width: 6),
+                    const SizedBox(width: 6),
+                  ],
                   Icon(
                     isExpanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                     size: 16,
@@ -573,6 +615,67 @@ class _PerusahaanAICardState extends ConsumerState<PerusahaanAICard> {
         ),
 
         const SizedBox(height: 10),
+
+        // Explainable AI Breakdown (Transparansi Skor & Anti-Keyword Stuffing)
+        if (result.explanations.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2563EB).withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.2)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(LucideIcons.eye, size: 14, color: Color(0xFF2563EB)),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text(
+                        'Explainable AI (Transparansi Pembobotan Skor)',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: (result.hasVerifiedPortfolio ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        result.hasVerifiedPortfolio ? 'Portofolio Terverifikasi' : 'Tanpa Portofolio',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: result.hasVerifiedPortfolio ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ...result.explanations.map((line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('• ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                      Expanded(
+                        child: Text(
+                          line,
+                          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context), height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
 
         // Profil info
         if (result.universitas != null || result.programStudi != null)

@@ -55,9 +55,11 @@ class AdminDashboardScreen extends ConsumerWidget {
                             children: [
                               Icon(LucideIcons.shieldCheck, size: 12, color: Color(0xFFA5B4FC)),
                               SizedBox(width: 6),
-                              Text(
-                                'Koordinator Program Magang & MBKM Kampus',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFFE0E7FF), fontWeight: FontWeight.w600),
+                              Flexible(
+                                child: Text(
+                                  'Koordinator Program Magang & MBKM Kampus',
+                                  style: TextStyle(fontSize: 11.5, color: Color(0xFFE0E7FF), fontWeight: FontWeight.w600),
+                                ),
                               ),
                             ],
                           ),

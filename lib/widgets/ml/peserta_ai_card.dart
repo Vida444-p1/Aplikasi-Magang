@@ -20,6 +20,8 @@ class _PesertaAICardState extends ConsumerState<PesertaAICard> with SingleTicker
   int _lrSkills = 5;
   String _lrIndustri = 'Teknologi';
   String _lrTipe = 'Hybrid';
+  String _lrLokasiUmr = 'DI Yogyakarta';
+  String _lrSkala = 'Menengah';
   Map<String, dynamic>? _lrResult;
   bool _lrLoading = false;
 
@@ -57,6 +59,8 @@ class _PesertaAICardState extends ConsumerState<PesertaAICard> with SingleTicker
       jumlahSkills: _lrSkills,
       industri: _lrIndustri,
       tipeKerja: _lrTipe,
+      lokasiUmr: _lrLokasiUmr,
+      skalaPerusahaan: _lrSkala,
     );
     if (mounted) setState(() { _lrResult = res; _lrLoading = false; });
   }
@@ -262,6 +266,49 @@ class _PesertaAICardState extends ConsumerState<PesertaAICard> with SingleTicker
             ],
           ),
           const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _lrLokasiUmr,
+                  decoration: const InputDecoration(
+                    labelText: 'Lokasi / UMR Daerah',
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'DI Yogyakarta', child: Text('DI Yogyakarta', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'Jawa Barat / Bandung', child: Text('Jawa Barat / Bandung', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'Jawa Timur / Surabaya', child: Text('Jawa Timur / Surabaya', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'DKI Jakarta', child: Text('DKI Jakarta', overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setState(() => _lrLokasiUmr = v!),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _lrSkala,
+                  decoration: const InputDecoration(
+                    labelText: 'Skala Perusahaan',
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Startup / UMKM', child: Text('Startup / UMKM', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'Menengah', child: Text('Menengah', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'Korporasi / Multinasional', child: Text('Korporasi / Multinasional', overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setState(() => _lrSkala = v!),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           if (isMobile) ...[
             Row(
               children: [

@@ -30,6 +30,11 @@ class AIMatchResult {
   final double compositeScore; // 0 - 100
   final String compositeLabel; // 'Sangat Direkomendasikan', 'Direkomendasikan', 'Perlu Pertimbangan'
 
+  // Explainable AI & Anti-Keyword Stuffing (Revisi Peer Validation)
+  final double portfolioEvidenceScore; // 0 - 100
+  final bool hasVerifiedPortfolio;
+  final List<String> explanations;
+
   // Data Profil Peserta (untuk tampilan)
   final double? ipk;
   final String? programStudi;
@@ -55,6 +60,9 @@ class AIMatchResult {
     required this.domainConfidence,
     required this.compositeScore,
     required this.compositeLabel,
+    this.portfolioEvidenceScore = 0.0,
+    this.hasVerifiedPortfolio = false,
+    this.explanations = const [],
     this.ipk,
     this.programStudi,
     this.universitas,

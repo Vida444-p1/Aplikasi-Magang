@@ -4,8 +4,13 @@ import 'package:http/http.dart' as http;
 
 class MLService {
   // Local FastAPI Microservice URL
-  // Default: 127.0.0.1:8000 (10.0.2.2 untuk Android emulator bila dijalankan di Android)
-  static const String baseUrl = 'http://127.0.0.1:8000';
+  // Otomatis menggunakan 10.0.2.2 di Android emulator, dan 127.0.0.1 di Web/Desktop
+  static String get baseUrl {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000';
+    }
+    return 'http://127.0.0.1:8000';
+  }
 
   final http.Client _client = http.Client();
 
@@ -25,13 +30,15 @@ class MLService {
     }
   }
 
-  /// 1. LINEAR REGRESSION - Prediksi Uang Saku Magang
+  /// 1. LINEAR REGRESSION - Prediksi Uang Saku Magang (dengan UMR Daerah & Skala Perusahaan)
   Future<Map<String, dynamic>> predictLinearRegression({
     required int durasiBulan,
     required int jamPerMinggu,
     required int jumlahSkills,
     required String industri,
     required String tipeKerja,
+    String lokasiUmr = 'DI Yogyakarta',
+    String skalaPerusahaan = 'Menengah',
   }) async {
     try {
       final response = await _client.post(
@@ -43,27 +50,54 @@ class MLService {
           'jumlah_skills': jumlahSkills,
           'industri': industri,
           'tipe_kerja': tipeKerja,
+          'lokasi_umr': lokasiUmr,
+          'skala_perusahaan': skalaPerusahaan,
         }),
       ).timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        // Terapkan penyesuaian UMR & skala jika microservice versi lama belum menghitungnya
+        final adj = _umrScaleAdjustment(lokasiUmr: lokasiUmr, skalaPerusahaan: skalaPerusahaan);
+        if (data['predicted_stipend'] is num && adj != 0) {
+          final adjusted = (((data['predicted_stipend'] as num).toDouble() + adj) / 50000).round() * 50000;
+          data['predicted_stipend'] = adjusted;
+          data['formatted_stipend'] = 'Rp ${adjusted.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
+          data['analysis'] = '${data['analysis'] ?? ''} (Disesuaikan untuk UMR $lokasiUmr & skala $skalaPerusahaan).'.trim();
+        }
+        return data;
       }
     } catch (e) {
       debugPrint('ML Service Linear Reg Error (Using fallback): $e');
     }
 
-    // Fallback formula jika microservice sedang loading
+    // Fallback formula dengan mempertimbangkan UMR daerah & skala perusahaan
     final indTier = industri == 'Teknologi' ? 3 : (industri == 'Pendidikan' ? 1 : 2);
     final tipeVal = tipeKerja == 'WFO' ? 3 : (tipeKerja == 'Hybrid' ? 2 : 1);
-    final est = 1200000 + (jamPerMinggu * 45000) + (jumlahSkills * 160000) + (indTier * 650000) + (tipeVal * 250000);
-    final rounded = (est / 50000).round() * 50000;
+    final adj = _umrScaleAdjustment(lokasiUmr: lokasiUmr, skalaPerusahaan: skalaPerusahaan);
+    final est = 1000000 + (jamPerMinggu * 42000) + (jumlahSkills * 150000) + (indTier * 550000) + (tipeVal * 200000) + adj;
+    final rounded = ((est < 800000 ? 800000 : est) / 50000).round() * 50000;
     return {
       'algorithm': 'Linear Regression (Local Fallback)',
       'predicted_stipend': rounded,
       'formatted_stipend': 'Rp ${rounded.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-      'analysis': 'Estimasi nominal uang saku magang berbasis regresi linear parameter industri, beban jam kerja, dan keahlian.',
+      'analysis': 'Estimasi uang saku berbasis regresi linear (industri $industri, $jamPerMinggu jam/mgg, UMR $lokasiUmr, skala $skalaPerusahaan).',
     };
+  }
+
+  int _umrScaleAdjustment({required String lokasiUmr, required String skalaPerusahaan}) {
+    final umrBonus = switch (lokasiUmr) {
+      'DKI Jakarta' => 900000,
+      'Jawa Barat / Bandung' => 450000,
+      'Jawa Timur / Surabaya' => 500000,
+      _ => 0, // DI Yogyakarta / Jawa Tengah baseline
+    };
+    final scaleBonus = switch (skalaPerusahaan) {
+      'Korporasi / Multinasional' => 700000,
+      'Menengah' => 250000,
+      _ => -150000, // Startup / UMKM
+    };
+    return umrBonus + scaleBonus;
   }
 
   /// 2. LOGISTIC REGRESSION - Prediksi Peluang Kelulusan Seleksi Magang
@@ -150,14 +184,45 @@ class MLService {
     }
 
     final lower = text.toLowerCase();
+    // Deteksi negasi & bigram terlebih dahulu agar kalimat seperti "tidak berhasil" / "belum selesai" tidak salah diklasifikasikan sebagai Positif
+    const negationBigrams = [
+      'tidak berhasil',
+      'belum berhasil',
+      'tidak selesai',
+      'belum selesai',
+      'tidak lancar',
+      'kurang lancar',
+      'belum paham',
+      'tidak paham',
+      'kurang jelas',
+      'belum jelas',
+      'tidak sesuai',
+      'kurang sesuai',
+    ];
+    const problemKeywords = [
+      'kendala',
+      'error',
+      'kesulitan',
+      'bug',
+      'gagal',
+      'stuck',
+      'terhambat',
+      'bingung',
+      'tertunda',
+      'masalah',
+    ];
+
+    final hasNegation = negationBigrams.any((b) => lower.contains(b));
+    final hasProblem = problemKeywords.any((k) => lower.contains(k));
+
     String sentiment = 'Netral';
     String color = '#3B82F6';
     String advice = 'Aktivitas standar operasional magang.';
-    if (lower.contains('kendala') || lower.contains('error') || lower.contains('kesulitan') || lower.contains('bug')) {
+    if (hasNegation || hasProblem) {
       sentiment = 'Kendala';
       color = '#EF4444';
-      advice = 'Terdeteksi kendala pada aktivitas harian, butuh bimbingan mentor.';
-    } else if (lower.contains('berhasil') || lower.contains('selesai') || lower.contains('lancar') || lower.contains('senang')) {
+      advice = 'Terdeteksi kendala/negasi pada aktivitas harian. Peringatan dini dikirim privat hanya ke Koordinator Kampus.';
+    } else if (lower.contains('berhasil') || lower.contains('selesai') || lower.contains('lancar') || lower.contains('senang') || lower.contains('puas')) {
       sentiment = 'Positif';
       color = '#10B981';
       advice = 'Progres berjalan optimal dan positif.';

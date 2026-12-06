@@ -13,46 +13,64 @@ class AdminMonitoringScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activitiesAsync = ref.watch(allActivitiesProvider);
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Monitoring & Rekap Logbook Magang',
       currentRoute: '/admin/monitoring',
       actions: [
-        ElevatedButton.icon(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Laporan Rekapitulasi Kegiatan Magang berhasil diexport ke CSV/PDF.'),
-                backgroundColor: AppTheme.success,
-              ),
-            );
-          },
-          icon: const Icon(LucideIcons.downloadCloud, size: 15),
-          label: const Text('Export Laporan'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        if (isMobile)
+          IconButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Laporan Rekapitulasi Kegiatan Magang berhasil diexport ke CSV/PDF.'),
+                  backgroundColor: AppTheme.success,
+                ),
+              );
+            },
+            icon: const Icon(LucideIcons.downloadCloud, size: 19),
+            tooltip: 'Export Laporan',
+          )
+        else
+          ElevatedButton.icon(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Laporan Rekapitulasi Kegiatan Magang berhasil diexport ke CSV/PDF.'),
+                  backgroundColor: AppTheme.success,
+                ),
+              );
+            },
+            icon: const Icon(LucideIcons.downloadCloud, size: 15),
+            label: const Text('Export Laporan'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
           ),
-        ),
       ],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Section Header
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Top Section Header (responsive)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.start,
+              spacing: 16,
+              runSpacing: 12,
               children: [
-                Expanded(
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 540),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Pengawasan Aktivitas Magang Mahasiswa',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: isMobile ? 19 : 22,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.4,
                           color: AppTheme.text(context),

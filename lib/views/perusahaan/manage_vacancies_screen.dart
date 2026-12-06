@@ -15,6 +15,7 @@ class ManageVacanciesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vacanciesAsync = ref.watch(vacancyListProvider);
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Manajemen Lowongan Magang',
@@ -27,23 +28,26 @@ class ManageVacanciesScreen extends ConsumerWidget {
         ),
       ],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Section Header
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Top Section Header (responsive)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.start,
+              spacing: 16,
+              runSpacing: 14,
               children: [
-                Expanded(
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 540),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Daftar Lowongan Perusahaan',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: isMobile ? 19 : 22,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.4,
                           color: AppTheme.text(context),

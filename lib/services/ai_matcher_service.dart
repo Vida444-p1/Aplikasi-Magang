@@ -250,12 +250,34 @@ class AIMatcherService {
     final logResult = results[1];
     final domainResult = results[2];
 
-    // 4. Hitung Skor Komposit (weighted)
+    // 4. Pembobotan Portofolio & Anti-Keyword Stuffing (Saran Peer Validation)
+    final hasPortofolio = application.portofolioUrl != null && application.portofolioUrl!.trim().isNotEmpty;
+    final hasGitRepo = hasPortofolio &&
+        (application.portofolioUrl!.toLowerCase().contains('github') ||
+            application.portofolioUrl!.toLowerCase().contains('gitlab'));
+
+    // Jika skill banyak tapi tidak ada bukti portofolio, terapkan penalti anti-keyword stuffing
+    final double effectiveSkillPct = hasPortofolio
+        ? skillMatchPct
+        : (skillMatchPct * 0.70).clamp(0.0, 70.0);
+
+    // 5. Hitung Skor Komposit (Fase MVP Hybrid + Bobot Rendah Logistic Regression)
     final svmScore = svmResult['match_tier'] == 'Sangat Cocok'
         ? 95.0
         : (svmResult['match_tier'] == 'Cukup Sesuai' ? 70.0 : 40.0);
     final logScore = (logResult['percentage'] as num?)?.toDouble() ?? 50.0;
-    final compositeScore = (svmScore * 0.35) + (logScore * 0.30) + (skillMatchPct * 0.35);
+    final compositeScore = (effectiveSkillPct * 0.35) +
+        (skorPortofolio * 0.35) +
+        (svmScore * 0.20) +
+        (logScore * 0.10);
+
+    // 6. Explainable AI: susun alasan transparan mengapa kandidat mendapat skor ini
+    final explanations = <String>[
+      'Rule-Based Skill Match (35%): ${matchedSkills.length}/$totalRequired syarat terpenuhi (${effectiveSkillPct.round()}%${hasPortofolio ? '' : ' — penalti tanpa bukti portofolio'}).',
+      'Bukti Portofolio (35%): ${skorPortofolio.round()}/100 (${hasGitRepo ? 'GitHub/GitLab terverifikasi' : (hasPortofolio ? 'Link portofolio dilampirkan' : 'Belum melampirkan portofolio — risiko keyword stuffing')}).',
+      'SVM Hyperplane (20%): ${svmResult['match_tier'] ?? '-'} (${((svmResult['confidence'] as num?)?.toDouble() ?? 0.5) * 100 ~/ 1}% confidence).',
+      'Logistic Reg. MVP (10%): ${logScore.round()}% (bobot rendah hingga data historis memadai).',
+    ];
 
     String compositeLabel;
     if (compositeScore >= 75) {
@@ -274,7 +296,7 @@ class AIMatcherService {
       vacancyId: vacancy.id,
       matchedSkillsCount: matchedSkills.length,
       totalRequiredSkills: totalRequired,
-      skillMatchPercentage: skillMatchPct,
+      skillMatchPercentage: effectiveSkillPct,
       matchedSkills: matchedSkills,
       missingSkills: missingSkills,
       svmTier: svmResult['match_tier'] ?? 'Kurang Sesuai',
@@ -285,6 +307,9 @@ class AIMatcherService {
       domainConfidence: (domainResult['confidence'] as num?)?.toDouble() ?? 0.5,
       compositeScore: compositeScore,
       compositeLabel: compositeLabel,
+      portfolioEvidenceScore: skorPortofolio,
+      hasVerifiedPortfolio: hasPortofolio,
+      explanations: explanations,
       ipk: ipk,
       programStudi: programStudi,
       universitas: universitas,

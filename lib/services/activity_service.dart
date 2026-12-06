@@ -173,4 +173,45 @@ class ActivityService {
       debugPrint('addMentorNotes notice: $e');
     }
   }
+
+  /// Batch Approval oleh mentor perusahaan: menyetujui banyak entri logbook sekaligus
+  Future<int> batchApproveActivities(List<String> activityIds, {String defaultNote = 'Disetujui oleh pembimbing (Batch Approval).'}) async {
+    if (activityIds.isEmpty) return 0;
+    int updatedCount = 0;
+
+    for (final id in activityIds) {
+      final idx = _mockActivities.indexWhere((a) => a.id == id);
+      if (idx != -1) {
+        final old = _mockActivities[idx];
+        _mockActivities[idx] = ActivityModel(
+          id: old.id,
+          pesertaId: old.pesertaId,
+          lowonganId: old.lowonganId,
+          tanggal: old.tanggal,
+          judulKegiatan: old.judulKegiatan,
+          deskripsiKegiatan: old.deskripsiKegiatan,
+          durasiJam: old.durasiJam,
+          statusKegiatan: 'selesai',
+          catatanPembimbing: (old.catatanPembimbing == null || old.catatanPembimbing!.isEmpty)
+              ? defaultNote
+              : old.catatanPembimbing,
+          lampiranUrl: old.lampiranUrl,
+          namaPeserta: old.namaPeserta,
+          nimPeserta: old.nimPeserta,
+        );
+        updatedCount++;
+      }
+    }
+
+    try {
+      await _client.from('kegiatan_magang').update({
+        'status_kegiatan': 'selesai',
+        'updated_at': DateTime.now().toIso8601String(),
+      }).inFilter('id', activityIds).timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('batchApproveActivities notice: $e');
+    }
+
+    return updatedCount > 0 ? updatedCount : activityIds.length;
+  }
 }

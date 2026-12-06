@@ -17,6 +17,28 @@ class InternMonitoringScreen extends ConsumerStatefulWidget {
 }
 
 class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen> {
+  final Set<String> _selectedIds = {};
+  bool _isBatchApproving = false;
+
+  Future<void> _handleBatchApprove() async {
+    if (_selectedIds.isEmpty) return;
+    setState(() => _isBatchApproving = true);
+    final count = await ref.read(activityServiceProvider).batchApproveActivities(_selectedIds.toList());
+    if (!mounted) return;
+    setState(() {
+      _selectedIds.clear();
+      _isBatchApproving = false;
+    });
+    ref.invalidate(allActivitiesProvider);
+    ref.invalidate(logbookSummaryProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$count entri logbook berhasil disetujui sekaligus (Batch Approval)!'),
+        backgroundColor: AppTheme.success,
+      ),
+    );
+  }
+
   void _openEvaluationDialog() {
     double disiplin = 90;
     double teknis = 92;
@@ -355,6 +377,7 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
   Widget build(BuildContext context) {
     final activitiesAsync = ref.watch(allActivitiesProvider);
     final isDark = AppTheme.isDark(context);
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Monitoring Logbook Peserta',
@@ -367,23 +390,26 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
         ),
       ],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Section Header
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Top Section Header (responsive)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.start,
+              spacing: 16,
+              runSpacing: 14,
               children: [
-                Expanded(
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 500),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Aktivitas Harian Peserta Magang',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: isMobile ? 19 : 22,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.4,
                           color: AppTheme.text(context),
@@ -391,7 +417,7 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Pantau riwayat kerja mahasiswa secara berkala, validasi jam kerja, dan berikan bimbingan langsung.',
+                        'Pantau riwayat kerja mahasiswa secara berkala, validasi jam kerja dengan Batch Approval, dan berikan bimbingan langsung.',
                         style: TextStyle(fontSize: 13.5, color: AppTheme.mutedText(context), height: 1.4),
                       ),
                     ],
@@ -402,6 +428,19 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (_selectedIds.isNotEmpty)
+                      ElevatedButton.icon(
+                        onPressed: _isBatchApproving ? null : _handleBatchApprove,
+                        icon: _isBatchApproving
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : const Icon(LucideIcons.checkCheck, size: 15),
+                        label: Text('Setujui Terpilih (${_selectedIds.length})'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.success,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        ),
+                      ),
                     ElevatedButton.icon(
                       onPressed: _openEvaluationDialog,
                       icon: const Icon(LucideIcons.award, size: 15),
@@ -434,7 +473,65 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+
+            // Batch Approval Toolbar
+            activitiesAsync.maybeWhen(
+              data: (list) {
+                final pendingIds = list.where((a) => a.statusKegiatan != 'selesai').map((a) => a.id).toList();
+                if (list.isEmpty) return const SizedBox.shrink();
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.border(context)),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(LucideIcons.listChecks, size: 16, color: AppTheme.primary),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Batch Approval Mentor (${pendingIds.length} belum disetujui)',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (pendingIds.isNotEmpty)
+                            TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  if (_selectedIds.length == pendingIds.length) {
+                                    _selectedIds.clear();
+                                  } else {
+                                    _selectedIds.addAll(pendingIds);
+                                  }
+                                });
+                              },
+                              child: Text(
+                                _selectedIds.length == pendingIds.length ? 'Batal Pilih' : 'Pilih Semua Menunggu',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
 
             activitiesAsync.when(
               loading: () => const Center(
@@ -490,34 +587,40 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                   separatorBuilder: (_, __) => const SizedBox(height: 16),
                   itemBuilder: (context, index) {
                     final act = activities[index];
+                    final isSelected = _selectedIds.contains(act.id);
 
                     return Container(
                       decoration: BoxDecoration(
                         color: AppTheme.surface(context),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppTheme.border(context)),
+                        border: Border.all(
+                          color: isSelected ? AppTheme.success : AppTheme.border(context),
+                          width: isSelected ? 1.6 : 1,
+                        ),
                         boxShadow: AppTheme.getCardShadow(context),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(22),
+                        padding: EdgeInsets.all(isMobile ? 16 : 22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.primaryLight.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Center(
-                                    child: Icon(LucideIcons.user, size: 20, color: AppTheme.primary),
-                                  ),
+                                Checkbox(
+                                  value: isSelected,
+                                  activeColor: AppTheme.success,
+                                  onChanged: (val) {
+                                    setState(() {
+                                      if (val == true) {
+                                        _selectedIds.add(act.id);
+                                      } else {
+                                        _selectedIds.remove(act.id);
+                                      }
+                                    });
+                                  },
                                 ),
-                                const SizedBox(width: 14),
+                                const SizedBox(width: 6),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,27 +628,26 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                                       Text(
                                         act.judulKegiatan,
                                         style: TextStyle(
-                                          fontSize: 16.5,
+                                          fontSize: isMobile ? 15 : 16.5,
                                           fontWeight: FontWeight.w700,
                                           color: AppTheme.text(context),
                                           letterSpacing: -0.2,
                                         ),
                                       ),
-                                      const SizedBox(height: 3),
-                                      Row(
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
                                         children: [
                                           Text(
                                             'Peserta: ${act.namaPeserta ?? 'Vida Rizki Prasetyo'}',
                                             style: const TextStyle(fontSize: 13, color: AppTheme.primary, fontWeight: FontWeight.w600),
                                           ),
-                                          const SizedBox(width: 6),
                                           Text(
                                             '(NIM: ${act.nimPeserta ?? '25523013'})',
                                             style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
                                           ),
-                                          const SizedBox(width: 8),
-                                          Text('•', style: TextStyle(color: AppTheme.lightText(context))),
-                                          const SizedBox(width: 8),
                                           Text(
                                             '${DateFormat('EEEE, dd MMM yyyy', 'id_ID').format(act.tanggal)} • ${act.durasiJam} Jam',
                                             style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
@@ -555,6 +657,7 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                                     ],
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 StatusBadge(status: act.statusKegiatan),
                               ],
                             ),
