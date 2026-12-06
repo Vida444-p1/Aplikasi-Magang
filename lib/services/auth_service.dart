@@ -152,6 +152,22 @@ class AuthService {
     return response;
   }
 
+  // Login / Daftar dengan Google OAuth resmi Supabase
+  Future<bool> signInWithGoogle({String? role}) async {
+    final String redirectUrl = kIsWeb
+        ? '${Uri.base.origin}/'
+        : 'io.supabase.flutter://login-callback/';
+
+    return await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: redirectUrl,
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
+      queryParams: role != null ? {'role': role} : null,
+    );
+  }
+
   // Logout
   Future<void> logout() async {
     await _client.auth.signOut();

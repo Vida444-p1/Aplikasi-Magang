@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/google_sign_in_button.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   final String? initialEmail;
@@ -24,6 +25,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _companyController = TextEditingController();
   String _selectedRole = 'peserta';
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
 
   @override
   void initState() {
@@ -141,6 +143,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _handleGoogleRegister() async {
+    setState(() => _isGoogleLoading = true);
+    final success = await ref.read(authProvider.notifier).loginWithGoogle(role: _selectedRole);
+    if (!mounted) return;
+    if (!success) {
+      final err = ref.read(authProvider).errorMessage ?? 'Google OAuth belum aktif di Supabase Dashboard.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Daftar dengan Google gagal: $err'),
+          backgroundColor: AppTheme.danger,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
+    setState(() => _isGoogleLoading = false);
   }
 
   @override
@@ -332,11 +351,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       width: double.infinity,
                       onPressed: _handleRegister,
                     ),
+                    const SizedBox(height: 18),
+
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: AppTheme.border(context), thickness: 1)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Text(
+                            'atau daftar dengan',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.mutedText(context),
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: AppTheme.border(context), thickness: 1)),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+
+                    GoogleSignInButton(
+                      text: 'Daftar dengan Google',
+                      isLoading: _isGoogleLoading,
+                      onPressed: _handleGoogleRegister,
+                    ),
                     const SizedBox(height: 20),
 
                     Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text('Sudah punya akun? ', style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
                           GestureDetector(

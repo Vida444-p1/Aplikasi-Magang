@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/google_sign_in_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -19,6 +20,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
 
   @override
   void initState() {
@@ -105,6 +107,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    setState(() => _isGoogleLoading = true);
+    final success = await ref.read(authProvider.notifier).loginWithGoogle();
+    if (!mounted) return;
+    if (!success) {
+      final err = ref.read(authProvider).errorMessage ?? 'Google OAuth belum aktif di Supabase Dashboard.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Login Google gagal: $err'),
+          backgroundColor: AppTheme.danger,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
+    setState(() => _isGoogleLoading = false);
   }
 
   void _showMustRegisterDialog(String email) {
@@ -377,11 +396,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 18),
+
+                        // Divider Pemisah
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: AppTheme.border(context), thickness: 1)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Text(
+                                'atau masuk dengan',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppTheme.mutedText(context),
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: AppTheme.border(context), thickness: 1)),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Tombol Google Sign-In (Supabase OAuth Resmi)
+                        GoogleSignInButton(
+                          text: 'Masuk dengan Google',
+                          isLoading: _isGoogleLoading,
+                          onPressed: _handleGoogleLogin,
+                        ),
                         const SizedBox(height: 20),
 
                         Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               const Text('Belum punya akun? ', style: TextStyle(fontSize: 13, color: AppTheme.textMuted)),
                               GestureDetector(

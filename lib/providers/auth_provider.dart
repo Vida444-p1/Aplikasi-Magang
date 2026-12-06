@@ -40,8 +40,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
   StreamSubscription<dynamic>? _authSubscription;
 
   AuthNotifier(this._authService) : super(AuthState()) {
-    init();
-    _listenToAuthChanges();
+    Future.microtask(() {
+      if (mounted) {
+        init();
+        _listenToAuthChanges();
+      }
+    });
   }
 
   void _listenToAuthChanges() {
@@ -148,6 +152,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _authService.login(email: email, password: password);
       await init();
       return true;
+    } catch (e) {
+      String msg = e.toString();
+      if (e is AuthException) {
+        msg = e.message;
+      }
+      state = state.copyWith(isLoading: false, errorMessage: msg);
+      return false;
+    }
+  }
+
+  Future<bool> loginWithGoogle({String? role}) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      final launched = await _authService.signInWithGoogle(role: role);
+      if (!launched) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Gagal membuka halaman Google OAuth.',
+        );
+      }
+      // Jika berhasil, onAuthStateChange akan otomatis memanggil init() setelah callback selesai
+      return launched;
     } catch (e) {
       String msg = e.toString();
       if (e is AuthException) {

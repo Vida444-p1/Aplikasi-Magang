@@ -71,14 +71,18 @@ class GoogleSignInButton extends StatelessWidget {
                           color: Color(0xFF4285F4),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        text,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.text(context),
-                          letterSpacing: 0.1,
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.text(context),
+                            letterSpacing: 0.1,
+                          ),
                         ),
                       ),
                     ],

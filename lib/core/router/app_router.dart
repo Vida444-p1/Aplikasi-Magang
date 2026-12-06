@@ -24,12 +24,29 @@ import '../../views/admin/admin_monitoring_screen.dart';
 import '../../views/common/notifications_screen.dart';
 import '../../views/common/ml_insights_screen.dart';
 
-/// Notifier jembatan agar GoRouter mengevaluasi ulang redirect saat authProvider berubah
+/// Notifier jembatan agar GoRouter mengevaluasi ulang redirect saat status login atau role berubah
 class _RouterAuthRefreshNotifier extends ChangeNotifier {
+  bool _disposed = false;
+
   _RouterAuthRefreshNotifier(Ref ref) {
-    ref.listen<AuthState>(authProvider, (_, __) {
-      notifyListeners();
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      final authChanged = (previous?.userProfile?.id != next.userProfile?.id) ||
+          (previous?.activeRole != next.activeRole);
+      if (!authChanged) return;
+
+      // Jalankan secara asinkron (microtask) agar tidak memicu re-entrant redirect / Stack Overflow
+      Future.microtask(() {
+        if (!_disposed) {
+          notifyListeners();
+        }
+      });
     });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 
