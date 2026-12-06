@@ -1,11 +1,19 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 class MLService {
-  // Local FastAPI Microservice URL
-  // Otomatis menggunakan 10.0.2.2 di Android emulator, dan 127.0.0.1 di Web/Desktop
+  // Mengambil ML_API_URL dari .env untuk produksi (HTTPS), atau fallback ke lokal
   static String get baseUrl {
+    try {
+      final envUrl = dotenv.env['ML_API_URL']?.trim();
+      if (envUrl != null && envUrl.isNotEmpty) {
+        return envUrl.endsWith('/') ? envUrl.substring(0, envUrl.length - 1) : envUrl;
+      }
+    } catch (_) {
+      // dotenv belum diinisialisasi (mis. di unit test)
+    }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8000';
     }
@@ -57,13 +65,15 @@ class MLService {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
-        // Terapkan penyesuaian UMR & skala jika microservice versi lama belum menghitungnya
-        final adj = _umrScaleAdjustment(lokasiUmr: lokasiUmr, skalaPerusahaan: skalaPerusahaan);
-        if (data['predicted_stipend'] is num && adj != 0) {
-          final adjusted = (((data['predicted_stipend'] as num).toDouble() + adj) / 50000).round() * 50000;
-          data['predicted_stipend'] = adjusted;
-          data['formatted_stipend'] = 'Rp ${adjusted.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
-          data['analysis'] = '${data['analysis'] ?? ''} (Disesuaikan untuk UMR $lokasiUmr & skala $skalaPerusahaan).'.trim();
+        // Terapkan penyesuaian UMR & skala hanya jika microservice belum menghitungnya
+        if (data['umr_adjusted'] != true && data['predicted_stipend'] is num) {
+          final adj = _umrScaleAdjustment(lokasiUmr: lokasiUmr, skalaPerusahaan: skalaPerusahaan);
+          if (adj != 0) {
+            final adjusted = (((data['predicted_stipend'] as num).toDouble() + adj) / 50000).round() * 50000;
+            data['predicted_stipend'] = adjusted;
+            data['formatted_stipend'] = 'Rp ${adjusted.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
+            data['analysis'] = '${data['analysis'] ?? ''} (Disesuaikan untuk UMR $lokasiUmr & skala $skalaPerusahaan).'.trim();
+          }
         }
         return data;
       }

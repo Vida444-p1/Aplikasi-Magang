@@ -14,10 +14,14 @@ app = FastAPI(
 )
 
 # CORS Middleware agar bisa diakses oleh Flutter (Web, Mobile, Desktop)
+# Di produksi, set environment variable ALLOWED_ORIGINS="https://domain-anda.com,https://app.domain-anda.com"
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
+_allowed_origins = ["*"] if _raw_origins == "*" else [o.strip() for o in _raw_origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_allowed_origins,
+    allow_credentials=(_raw_origins != "*"),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -50,6 +54,8 @@ class LinearRegressionInput(BaseModel):
     jumlah_skills: int = Field(default=4, ge=1, le=15, description="Jumlah skills yang disyaratkan")
     industri: str = Field(default="Teknologi", description="Pendidikan, Manufaktur, atau Teknologi")
     tipe_kerja: str = Field(default="Hybrid", description="WFH, Hybrid, atau WFO")
+    lokasi_umr: str = Field(default="DI Yogyakarta", description="Lokasi / UMR daerah")
+    skala_perusahaan: str = Field(default="Menengah", description="Startup / UMKM, Menengah, atau Korporasi / Multinasional")
 
 # 2. Logistic Regression Schema
 class LogisticRegressionInput(BaseModel):
@@ -141,21 +147,40 @@ def predict_stipend(data: LinearRegressionInput):
     
     model = models["linear_reg"]
     pred = float(model.predict(features)[0])
-    # Minimal 1.000.000 dan bulatkan ke 50.000 terdekat
-    stipend = max(1000000, round(pred / 50000) * 50000)
+
+    # Penyesuaian UMR Daerah & Skala Perusahaan (Revisi Peer Validation)
+    umr_bonus_map = {
+        "dki jakarta": 900000,
+        "jawa barat / bandung": 450000,
+        "jawa timur / surabaya": 500000,
+    }
+    scale_bonus_map = {
+        "korporasi / multinasional": 700000,
+        "menengah": 250000,
+        "startup / umkm": -150000,
+    }
+    umr_bonus = umr_bonus_map.get(data.lokasi_umr.lower().strip(), 0)
+    scale_bonus = scale_bonus_map.get(data.skala_perusahaan.lower().strip(), 0)
+    pred_adjusted = pred + umr_bonus + scale_bonus
+
+    # Minimal 800.000 dan bulatkan ke 50.000 terdekat
+    stipend = max(800000, round(pred_adjusted / 50000) * 50000)
     
     return {
         "algorithm": "Linear Regression (Ordinary Least Squares)",
         "predicted_stipend": stipend,
         "formatted_stipend": f"Rp {stipend:,.0f}".replace(",", "."),
+        "umr_adjusted": True,
         "input_features": {
             "durasi_bulan": data.durasi_bulan,
             "jam_per_minggu": data.jam_per_minggu,
             "jumlah_skills": data.jumlah_skills,
             "industri": data.industri,
-            "tipe_kerja": data.tipe_kerja
+            "tipe_kerja": data.tipe_kerja,
+            "lokasi_umr": data.lokasi_umr,
+            "skala_perusahaan": data.skala_perusahaan,
         },
-        "analysis": f"Berdasarkan jam kerja ({data.jam_per_minggu} jam/minggu), {data.jumlah_skills} kualifikasi skill di industri {data.industri} ({data.tipe_kerja}), rekomendasi uang saku adalah Rp {stipend:,.0f}".replace(",", ".")
+        "analysis": f"Berdasarkan jam kerja ({data.jam_per_minggu} jam/minggu), {data.jumlah_skills} skill di industri {data.industri} ({data.tipe_kerja}), UMR {data.lokasi_umr}, dan skala {data.skala_perusahaan}, rekomendasi uang saku adalah Rp {stipend:,.0f}".replace(",", ".")
     }
 
 # ----------------------------------------------------

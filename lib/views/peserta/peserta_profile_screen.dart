@@ -19,6 +19,7 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
   final _nimCtrl = TextEditingController();
   final _univCtrl = TextEditingController();
   final _prodiCtrl = TextEditingController();
+  final _ipkCtrl = TextEditingController();
   final _telpCtrl = TextEditingController();
   final _alamatCtrl = TextEditingController();
   final _cvCtrl = TextEditingController();
@@ -36,6 +37,7 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
     _nimCtrl.text = peserta?.nim ?? '25523013';
     _univCtrl.text = peserta?.universitas ?? 'Universitas Islam Indonesia';
     _prodiCtrl.text = peserta?.programStudi ?? 'Teknik Informatika';
+    _ipkCtrl.text = (peserta?.ipk ?? 3.65).toStringAsFixed(2);
     _telpCtrl.text = profile?.nomorTelepon ?? '081234567890';
     _alamatCtrl.text = peserta?.alamat ?? 'Yogyakarta, Indonesia';
     _cvCtrl.text = peserta?.cvUrl ?? 'https://storage.supabase.co/documents/cv-vidar.pdf';
@@ -59,11 +61,37 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
   }
 
   void _handleSave() async {
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
+    final parsedIpk = double.tryParse(_ipkCtrl.text.trim().replaceAll(',', '.'));
+    if (parsedIpk != null && (parsedIpk < 0.0 || parsedIpk > 4.0)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('IPK harus berada di antara 0.00 hingga 4.00.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
 
-    setState(() => _isLoading = false);
+    setState(() => _isLoading = true);
+    try {
+      await ref.read(authServiceProvider).updatePesertaProfile(
+        nim: _nimCtrl.text.trim(),
+        programStudi: _prodiCtrl.text.trim(),
+        universitas: _univCtrl.text.trim(),
+        alamat: _alamatCtrl.text.trim(),
+        ipk: parsedIpk,
+        keahlian: _keahlianList,
+        cvUrl: _cvCtrl.text.trim().isNotEmpty ? _cvCtrl.text.trim() : null,
+        namaLengkap: _namaCtrl.text.trim(),
+        nomorTelepon: _telpCtrl.text.trim(),
+      );
+      await ref.read(authProvider.notifier).init();
+    } catch (e) {
+      debugPrint('updatePesertaProfile notice: $e');
+    }
+
     if (!mounted) return;
+    setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -269,6 +297,15 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      CustomTextField(
+                        label: 'IPK Terakhir (Skala 0.00 - 4.00)',
+                        hint: 'Contoh: 3.75',
+                        controller: _ipkCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        prefixIcon: Icon(LucideIcons.award, size: 18, color: AppTheme.mutedText(context)),
                       ),
                       const SizedBox(height: 16),
 

@@ -205,13 +205,16 @@ class AIMatcherService {
     final totalRequired = skillMatch['total'] as int;
     final skillMatchPct = skillMatch['percentage'] as double;
 
-    // 2. Estimasi parameter yang tidak tersedia langsung
-    final ipk = _estimateIpk(
-      keahlian: keahlian,
-      hasPortofolio: application.portofolioUrl != null && application.portofolioUrl!.isNotEmpty,
-      hasSuratPengantar: application.suratPengantarUrl != null && application.suratPengantarUrl!.isNotEmpty,
-      programStudi: programStudi,
-    );
+    // 2. Gunakan IPK riil dari profil peserta jika tersedia; jika belum diisi, estimasi secara heuristik
+    final hasRealIpk = peserta?.ipk != null && peserta!.ipk! > 0;
+    final ipk = hasRealIpk
+        ? peserta.ipk!.clamp(2.0, 4.0)
+        : _estimateIpk(
+            keahlian: keahlian,
+            hasPortofolio: application.portofolioUrl != null && application.portofolioUrl!.isNotEmpty,
+            hasSuratPengantar: application.suratPengantarUrl != null && application.suratPengantarUrl!.isNotEmpty,
+            programStudi: programStudi,
+          );
 
     final kesesuaianJurusan = _isJurusanRelevant(programStudi, vacancy.bidang);
 

@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/auth_provider.dart';
 import '../../views/auth/login_screen.dart';
 import '../../views/auth/register_screen.dart';
 import '../../views/peserta/peserta_dashboard_screen.dart';
@@ -21,9 +24,59 @@ import '../../views/admin/admin_monitoring_screen.dart';
 import '../../views/common/notifications_screen.dart';
 import '../../views/common/ml_insights_screen.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/login',
-  routes: [
+/// Notifier jembatan agar GoRouter mengevaluasi ulang redirect saat authProvider berubah
+class _RouterAuthRefreshNotifier extends ChangeNotifier {
+  _RouterAuthRefreshNotifier(Ref ref) {
+    ref.listen<AuthState>(authProvider, (_, __) {
+      notifyListeners();
+    });
+  }
+}
+
+String _dashboardForRole(String role) {
+  if (role == 'perusahaan') return '/perusahaan/dashboard';
+  if (role == 'admin') return '/admin/dashboard';
+  return '/peserta/dashboard';
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterAuthRefreshNotifier(ref);
+
+  return GoRouter(
+    initialLocation: '/login',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final authState = ref.read(authProvider);
+      final isLoggedIn = authState.userProfile != null;
+      final loc = state.matchedLocation;
+      final isAuthRoute = loc == '/login' || loc == '/register';
+
+      // 1. Jika belum login dan mencoba masuk ke rute privat -> paksa ke /login
+      if (!isLoggedIn) {
+        return isAuthRoute ? null : '/login';
+      }
+
+      final role = authState.activeRole;
+
+      // 2. Jika sudah login dan masih di /login atau /register -> arahkan ke dashboard perannya
+      if (isAuthRoute) {
+        return _dashboardForRole(role);
+      }
+
+      // 3. Role-Based Access Guard: cegah akses lintas peran lewat URL langsung
+      if (loc.startsWith('/admin') && role != 'admin') {
+        return _dashboardForRole(role);
+      }
+      if (loc.startsWith('/perusahaan') && role != 'perusahaan' && role != 'admin') {
+        return _dashboardForRole(role);
+      }
+      if (loc.startsWith('/peserta') && role != 'peserta' && role != 'admin') {
+        return _dashboardForRole(role);
+      }
+
+      return null;
+    },
+    routes: [
     GoRoute(
       path: '/login',
       builder: (context, state) => const LoginScreen(),
@@ -125,4 +178,5 @@ final appRouter = GoRouter(
       builder: (context, state) => const MLInsightsScreen(),
     ),
   ],
-);
+  );
+});

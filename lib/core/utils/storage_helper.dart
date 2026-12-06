@@ -19,6 +19,7 @@ class UploadedFileInfo {
 
 class StorageHelper {
   static final SupabaseClient _client = SupabaseConfig.client;
+  static const int maxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
 
   /// Memilih file dokumen PDF atau gambar dari perangkat pengguna
   static Future<UploadedFileInfo?> pickAndUploadDocument({
@@ -42,21 +43,26 @@ class StorageHelper {
       final fileSize = file.size;
 
       if (fileBytes == null) return null;
+      if (fileSize > maxFileSizeBytes) {
+        throw Exception('Ukuran file melebihi batas maksimal 5 MB (${formatBytes(fileSize)}).');
+      }
 
       final safeName = '${DateTime.now().millisecondsSinceEpoch}_${fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')}';
       String publicUrl = '';
 
       try {
-        // Coba upload ke Supabase Storage Bucket
+        // Upload ke Supabase Storage Bucket
         await _client.storage
             .from(bucketName)
             .uploadBinary(safeName, fileBytes, fileOptions: const FileOptions(upsert: true))
-            .timeout(const Duration(seconds: 4));
+            .timeout(const Duration(seconds: 6));
 
         publicUrl = _client.storage.from(bucketName).getPublicUrl(safeName);
       } catch (e) {
-        debugPrint('Supabase storage upload notice: $e. Menggunakan URL data simulasi.');
-        // Fallback simulasi jika bucket belum dibuat di dashboard
+        if (!kDebugMode) {
+          throw Exception('Gagal mengunggah berkas ke server penyimpanan. Pastikan koneksi stabil dan bucket "$bucketName" tersedia.');
+        }
+        debugPrint('Supabase storage upload notice: $e. Menggunakan URL data simulasi (Debug Mode).');
         publicUrl = 'https://storage.supabase.co/$bucketName/$safeName';
       }
 
@@ -67,8 +73,8 @@ class StorageHelper {
         bytes: fileBytes,
       );
     } catch (e) {
-      debugPrint('Error picking file: $e');
-      return null;
+      debugPrint('Error picking/uploading file: $e');
+      rethrow;
     }
   }
 

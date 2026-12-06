@@ -67,6 +67,7 @@ class PesertaProfile {
   final String? programStudi;
   final String? universitas;
   final String? alamat;
+  final double? ipk;
   final List<String> keahlian;
   final String? cvUrl;
 
@@ -77,6 +78,7 @@ class PesertaProfile {
     this.programStudi,
     this.universitas,
     this.alamat,
+    this.ipk,
     this.keahlian = const [],
     this.cvUrl,
   });
@@ -89,6 +91,7 @@ class PesertaProfile {
       programStudi: json['program_studi'] as String?,
       universitas: json['universitas'] as String?,
       alamat: json['alamat'] as String?,
+      ipk: (json['ipk'] as num?)?.toDouble(),
       keahlian: (json['keahlian'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       cvUrl: json['cv_url'] as String?,
     );
@@ -100,6 +103,7 @@ class PesertaProfile {
       'program_studi': programStudi,
       'universitas': universitas,
       'alamat': alamat,
+      if (ipk != null) 'ipk': ipk,
       'keahlian': keahlian,
       'cv_url': cvUrl,
     };

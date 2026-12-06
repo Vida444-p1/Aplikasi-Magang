@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../models/profile_model.dart';
@@ -84,8 +85,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  // Beralih role seketika untuk menguji tampilan (Peserta, Perusahaan, Admin)
+  // Beralih role seketika untuk menguji tampilan (hanya aktif di mode debug, dinonaktifkan di produksi)
   void switchDemoRole(String role) {
+    if (!kDebugMode) return;
     if (role == 'peserta') {
       state = state.copyWith(
         activeRole: 'peserta',
