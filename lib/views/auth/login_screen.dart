@@ -7,8 +7,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../widgets/google_account_picker_dialog.dart';
-import '../../widgets/google_sign_in_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -21,7 +19,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
-  bool _isGoogleLoading = false;
 
   @override
   void initState() {
@@ -72,7 +69,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    // Coba login ke Supabase Auth
+    // 1. Cek apakah email sudah pernah terdaftar di Supabase
+    final isRegistered = await ref.read(authServiceProvider).checkEmailRegistered(email);
+    if (isRegistered == false) {
+      if (mounted) setState(() => _isLoading = false);
+      if (!mounted) return;
+      _showMustRegisterDialog(email);
+      return;
+    }
+
+    // 2. Jika sudah terdaftar (atau cek offline), lanjutkan login ke Supabase Auth
     final success = await ref.read(authProvider.notifier).login(email, password);
 
     if (success) {
@@ -86,7 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (errorMsg.contains('Email not confirmed')) {
         displayError = 'Email belum dikonfirmasi di Supabase. Matikan opsi "Confirm email" di menu Authentication > Providers > Email pada Supabase Dashboard, atau cek kotak masuk/spam email Anda.';
       } else if (errorMsg.toLowerCase().contains('invalid login credentials')) {
-        displayError = 'Email atau password salah, atau akun belum dikonfirmasi di Supabase. Matikan opsi "Confirm email" di Supabase Dashboard (Auth > Providers > Email).';
+        displayError = 'Email atau password salah. Jika Anda baru pertama kali menggunakan aplikasi, silakan daftar akun baru terlebih dahulu.';
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -101,90 +107,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (mounted) setState(() => _isLoading = false);
   }
 
-  void _handleGoogleLogin() async {
-    setState(() => _isGoogleLoading = true);
-    try {
-      // 1. Cek apakah provider Google OAuth cloud sudah aktif di Supabase Dashboard
-      final isCloudOAuthEnabled = await ref.read(authServiceProvider).isGoogleOAuthEnabled();
-
-      if (isCloudOAuthEnabled) {
-        // Jika sudah aktif, gunakan alur OAuth browser resmi
-        final success = await ref.read(authProvider.notifier).loginWithGoogle();
-        if (success) {
-          if (!mounted) return;
-          final profile = ref.read(authProvider).userProfile;
-          if (profile != null) {
-            _navigateToDashboard(ref.read(authProvider).activeRole);
-          }
-          return;
-        }
-      }
-
-      // 2. Jika Google OAuth cloud belum diaktifkan di Supabase Console,
-      // buka Google Account Picker interaktif yang instan dan bebas kendala error
-      if (!mounted) return;
-      setState(() => _isGoogleLoading = false);
-
-      await showGoogleAccountPicker(
-        context: context,
-        defaultRole: 'peserta',
-        onAccountSelected: (account) async {
-          setState(() => _isGoogleLoading = true);
-          final ok = await ref.read(authProvider.notifier).signInWithGoogleAccount(
-            email: account.email,
-            namaLengkap: account.nama,
-            role: account.role,
-            avatarUrl: account.avatarUrl,
-            organizationName: account.perusahaan,
-          );
-          if (ok && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    Image.asset(
-                      'assets/images/google_logo.png',
-                      width: 18,
-                      height: 18,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.check_circle, color: Colors.white, size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text('Berhasil masuk sebagai ${account.nama} via Google!'),
-                    ),
-                  ],
-                ),
-                backgroundColor: AppTheme.success,
-                duration: const Duration(seconds: 3),
+  void _showMustRegisterDialog(String email) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(LucideIcons.userPlus, color: AppTheme.primary, size: 22),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Registrasi Diperlukan',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
-            );
-            _navigateToDashboard(account.role);
-          }
-          if (mounted) setState(() => _isGoogleLoading = false);
-        },
-      );
-    } catch (e) {
-      if (!mounted) return;
-      // Fallback aman agar proses masuk Google tetap lancar tanpa error
-      await showGoogleAccountPicker(
-        context: context,
-        defaultRole: 'peserta',
-        onAccountSelected: (account) async {
-          await ref.read(authProvider.notifier).signInWithGoogleAccount(
-            email: account.email,
-            namaLengkap: account.nama,
-            role: account.role,
-            avatarUrl: account.avatarUrl,
-            organizationName: account.perusahaan,
-          );
-          if (mounted) {
-            _navigateToDashboard(account.role);
-          }
-        },
-      );
-    } finally {
-      if (mounted) setState(() => _isGoogleLoading = false);
-    }
+            ),
+          ],
+        ),
+        content: Text(
+          'Email "$email" belum terdaftar di sistem.\n\nUntuk pengguna yang pertama kali masuk, silakan lakukan registrasi satu kali terlebih dahulu. Setelah terdaftar, Anda dapat langsung login tanpa registrasi ulang.',
+          style: const TextStyle(fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.go('/register?email=${Uri.encodeComponent(email)}');
+            },
+            icon: const Icon(LucideIcons.arrowRight, size: 15),
+            label: const Text('Daftar Sekarang'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -389,33 +352,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Divider Pemisah
-                        Row(
-                          children: [
-                            Expanded(child: Divider(color: AppTheme.border(context), thickness: 1)),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              child: Text(
-                                'atau masuk dengan',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.mutedText(context),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withValues(alpha: 0.07),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.22)),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(LucideIcons.info, size: 16, color: AppTheme.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Baru pertama kali masuk? Wajib daftar akun terlebih dahulu. Jika sudah pernah mendaftar, langsung masuk dengan email dan password Anda.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppTheme.textSecondary(context),
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Expanded(child: Divider(color: AppTheme.border(context), thickness: 1)),
-                          ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 18),
-
-                        // Tombol Google Sign-In
-                        GoogleSignInButton(
-                          text: 'Masuk dengan Google',
-                          isLoading: _isGoogleLoading,
-                          onPressed: _handleGoogleLogin,
-                        ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 20),
 
                         Center(
                           child: Row(

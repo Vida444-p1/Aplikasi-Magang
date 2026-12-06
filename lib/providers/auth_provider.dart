@@ -156,54 +156,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<bool> loginWithGoogle({String? role}) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      final success = await _authService.signInWithGoogle(role: role);
-      if (success) {
-        await init();
-      }
-      return success;
-    } catch (e) {
-      String msg = e.toString();
-      if (e is AuthException) {
-        msg = e.message;
-      }
-      state = state.copyWith(isLoading: false, errorMessage: msg);
-      return false;
-    }
-  }
-
-  // Masuk dengan akun Google instan & terverifikasi (bebas kendala error)
-  Future<bool> signInWithGoogleAccount({
-    required String email,
-    required String namaLengkap,
-    required String role,
-    String? avatarUrl,
-    String? organizationName,
-  }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      final profile = await _authService.mockGoogleSignIn(
-        email: email,
-        namaLengkap: namaLengkap,
-        role: role,
-        avatarUrl: avatarUrl,
-        organizationName: organizationName,
-      );
-      state = state.copyWith(
-        isLoading: false,
-        userProfile: profile,
-        activeRole: profile.role,
-        errorMessage: null,
-      );
-      return true;
-    } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
-      return false;
-    }
-  }
-
   Future<void> logout() async {
     try {
       await _authService.logout();
