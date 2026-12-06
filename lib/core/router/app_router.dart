@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../providers/auth_provider.dart';
 import '../../views/auth/login_screen.dart';
 import '../../views/auth/register_screen.dart';
 import '../../views/peserta/peserta_dashboard_screen.dart';
@@ -24,29 +22,28 @@ import '../../views/admin/admin_monitoring_screen.dart';
 import '../../views/common/notifications_screen.dart';
 import '../../views/common/ml_insights_screen.dart';
 
-/// Notifier jembatan agar GoRouter mengevaluasi ulang redirect saat status login atau role berubah
-class _RouterAuthRefreshNotifier extends ChangeNotifier {
-  bool _disposed = false;
+/// Notifier ringan untuk sinkronisasi status auth ke GoRouter tanpa re-entrant Provider loop
+class AuthRouterNotifier extends ChangeNotifier {
+  static final AuthRouterNotifier instance = AuthRouterNotifier._();
+  AuthRouterNotifier._();
 
-  _RouterAuthRefreshNotifier(Ref ref) {
-    ref.listen<AuthState>(authProvider, (previous, next) {
-      final authChanged = (previous?.userProfile?.id != next.userProfile?.id) ||
-          (previous?.activeRole != next.activeRole);
-      if (!authChanged) return;
+  bool _isLoggedIn = false;
+  String _activeRole = 'peserta';
 
-      // Jalankan secara asinkron (microtask) agar tidak memicu re-entrant redirect / Stack Overflow
-      Future.microtask(() {
-        if (!_disposed) {
-          notifyListeners();
-        }
-      });
-    });
-  }
+  bool get isLoggedIn => _isLoggedIn;
+  String get activeRole => _activeRole;
 
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
+  void updateAuth({required bool isLoggedIn, required String activeRole}) {
+    final normalizedRole = activeRole.trim().toLowerCase();
+    final safeRole = (normalizedRole == 'perusahaan' || normalizedRole == 'admin')
+        ? normalizedRole
+        : 'peserta';
+
+    if (_isLoggedIn == isLoggedIn && _activeRole == safeRole) return;
+    _isLoggedIn = isLoggedIn;
+    _activeRole = safeRole;
+
+    Future.microtask(notifyListeners);
   }
 }
 
@@ -56,44 +53,42 @@ String _dashboardForRole(String role) {
   return '/peserta/dashboard';
 }
 
-final routerProvider = Provider<GoRouter>((ref) {
-  final refreshNotifier = _RouterAuthRefreshNotifier(ref);
+final appRouter = GoRouter(
+  initialLocation: '/login',
+  refreshListenable: AuthRouterNotifier.instance,
+  redirect: (context, state) {
+    final auth = AuthRouterNotifier.instance;
+    final isLoggedIn = auth.isLoggedIn;
+    final loc = state.matchedLocation;
+    final isAuthRoute = loc == '/login' || loc == '/register';
 
-  return GoRouter(
-    initialLocation: '/login',
-    refreshListenable: refreshNotifier,
-    redirect: (context, state) {
-      final authState = ref.read(authProvider);
-      final isLoggedIn = authState.userProfile != null;
-      final loc = state.matchedLocation;
-      final isAuthRoute = loc == '/login' || loc == '/register';
+    // 1. Jika belum login dan mencoba masuk ke rute privat -> arahkan ke /login
+    if (!isLoggedIn) {
+      return isAuthRoute ? null : '/login';
+    }
 
-      // 1. Jika belum login dan mencoba masuk ke rute privat -> paksa ke /login
-      if (!isLoggedIn) {
-        return isAuthRoute ? null : '/login';
-      }
+    final role = auth.activeRole;
+    final targetDashboard = _dashboardForRole(role);
 
-      final role = authState.activeRole;
+    // 2. Jika sudah login dan masih di /login atau /register -> arahkan ke dashboard perannya
+    if (isAuthRoute) {
+      return loc == targetDashboard ? null : targetDashboard;
+    }
 
-      // 2. Jika sudah login dan masih di /login atau /register -> arahkan ke dashboard perannya
-      if (isAuthRoute) {
-        return _dashboardForRole(role);
-      }
+    // 3. Role-Based Access Guard: cegah akses lintas peran lewat URL langsung
+    if (loc.startsWith('/admin') && role != 'admin') {
+      return loc == targetDashboard ? null : targetDashboard;
+    }
+    if (loc.startsWith('/perusahaan') && role != 'perusahaan' && role != 'admin') {
+      return loc == targetDashboard ? null : targetDashboard;
+    }
+    if (loc.startsWith('/peserta') && role != 'peserta' && role != 'admin') {
+      return loc == targetDashboard ? null : targetDashboard;
+    }
 
-      // 3. Role-Based Access Guard: cegah akses lintas peran lewat URL langsung
-      if (loc.startsWith('/admin') && role != 'admin') {
-        return _dashboardForRole(role);
-      }
-      if (loc.startsWith('/perusahaan') && role != 'perusahaan' && role != 'admin') {
-        return _dashboardForRole(role);
-      }
-      if (loc.startsWith('/peserta') && role != 'peserta' && role != 'admin') {
-        return _dashboardForRole(role);
-      }
-
-      return null;
-    },
-    routes: [
+    return null;
+  },
+  routes: [
     GoRoute(
       path: '/login',
       builder: (context, state) => const LoginScreen(),
@@ -195,5 +190,4 @@ final routerProvider = Provider<GoRouter>((ref) {
       builder: (context, state) => const MLInsightsScreen(),
     ),
   ],
-  );
-});
+);

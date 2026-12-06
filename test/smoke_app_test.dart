@@ -25,7 +25,7 @@ class _FakeAuthNotifier extends StateNotifier<AuthState> implements AuthNotifier
 
 void main() {
   testWidgets('Smoke test AplikasiMagangApp builds LoginScreen without Stack Overflow', (tester) async {
-    tester.view.physicalSize = const Size(412, 915);
+    tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+import '../core/router/app_router.dart';
 import '../models/profile_model.dart';
 import '../services/auth_service.dart';
 
@@ -63,6 +64,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
         );
       }
     });
+  }
+
+  void _syncRouterAuth() {
+    AuthRouterNotifier.instance.updateAuth(
+      isLoggedIn: state.userProfile != null,
+      activeRole: state.activeRole,
+    );
+  }
+
+  @override
+  set state(AuthState value) {
+    super.state = value;
+    _syncRouterAuth();
   }
 
   @override
