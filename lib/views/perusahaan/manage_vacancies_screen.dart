@@ -142,7 +142,7 @@ class ManageVacanciesScreen extends ConsumerWidget {
                         boxShadow: AppTheme.getCardShadow(context),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(22),
+                        padding: EdgeInsets.all(isMobile ? 16 : 22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -150,17 +150,17 @@ class ManageVacanciesScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
-                                  width: 48,
-                                  height: 48,
+                                  width: isMobile ? 40 : 48,
+                                  height: isMobile ? 40 : 48,
                                   decoration: BoxDecoration(
                                     color: AppTheme.primaryLight.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Center(
-                                    child: Icon(LucideIcons.briefcase, color: AppTheme.primary, size: 22),
+                                  child: Center(
+                                    child: Icon(LucideIcons.briefcase, color: AppTheme.primary, size: isMobile ? 19 : 22),
                                   ),
                                 ),
-                                const SizedBox(width: 16),
+                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,27 +168,36 @@ class ManageVacanciesScreen extends ConsumerWidget {
                                       Text(
                                         v.posisi,
                                         style: TextStyle(
-                                          fontSize: 16.5,
+                                          fontSize: isMobile ? 15 : 16.5,
                                           fontWeight: FontWeight.w700,
                                           color: AppTheme.text(context),
                                           letterSpacing: -0.2,
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
-                                      Row(
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
                                         children: [
-                                          Icon(LucideIcons.layers, size: 12.5, color: AppTheme.mutedText(context)),
-                                          const SizedBox(width: 4),
-                                          Text(v.bidang, style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context))),
-                                          const SizedBox(width: 8),
-                                          Text('•', style: TextStyle(color: AppTheme.lightText(context))),
-                                          const SizedBox(width: 8),
-                                          Icon(LucideIcons.mapPin, size: 12.5, color: AppTheme.mutedText(context)),
-                                          const SizedBox(width: 4),
-                                          Text(v.lokasi, style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context))),
-                                          const SizedBox(width: 8),
-                                          Text('•', style: TextStyle(color: AppTheme.lightText(context))),
-                                          const SizedBox(width: 8),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(LucideIcons.layers, size: 12.5, color: AppTheme.mutedText(context)),
+                                              const SizedBox(width: 4),
+                                              Flexible(
+                                                child: Text(v.bidang, style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context))),
+                                              ),
+                                            ],
+                                          ),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(LucideIcons.mapPin, size: 12.5, color: AppTheme.mutedText(context)),
+                                              const SizedBox(width: 4),
+                                              Text(v.lokasi, style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context))),
+                                            ],
+                                          ),
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                             decoration: BoxDecoration(
@@ -206,6 +215,7 @@ class ManageVacanciesScreen extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 StatusBadge(status: v.status),
                               ],
                             ),
@@ -220,51 +230,61 @@ class ManageVacanciesScreen extends ConsumerWidget {
                             Divider(color: AppTheme.borderSubtleColor(context), height: 1),
                             const SizedBox(height: 14),
 
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(LucideIcons.calendarClock, size: 13.5, color: AppTheme.lightText(context)),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Batas Pendaftaran: ${DateFormat('dd MMMM yyyy').format(v.batasPendaftaran)}',
-                                      style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    ElevatedButton.icon(
-                                      onPressed: () => context.go('/perusahaan/pelamar'),
-                                      icon: const Icon(LucideIcons.users, size: 14),
-                                      label: const Text('Lihat Pelamar (5)'),
-                                      style: ElevatedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(LucideIcons.calendarClock, size: 13.5, color: AppTheme.lightText(context)),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          'Batas Pendaftaran: ${DateFormat('dd MMMM yyyy').format(v.batasPendaftaran)}',
+                                          style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    OutlinedButton.icon(
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(content: Text('Membuka editor lowongan...')),
-                                        );
-                                      },
-                                      icon: const Icon(LucideIcons.edit2, size: 14),
-                                      label: const Text('Edit'),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                    ],
+                                  ),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      ElevatedButton.icon(
+                                        onPressed: () => context.go('/perusahaan/pelamar'),
+                                        icon: const Icon(LucideIcons.users, size: 14),
+                                        label: const Text('Lihat Pelamar (5)'),
+                                        style: ElevatedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    IconButton(
-                                      icon: const Icon(LucideIcons.trash2, size: 16, color: AppTheme.danger),
-                                      tooltip: 'Kelola / Hapus Lowongan',
-                                      onPressed: () => _showManageVacancyDialog(context, ref, v),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                      OutlinedButton.icon(
+                                        onPressed: () {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(content: Text('Membuka editor lowongan...')),
+                                          );
+                                        },
+                                        icon: const Icon(LucideIcons.edit2, size: 14),
+                                        label: const Text('Edit'),
+                                        style: OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(LucideIcons.trash2, size: 16, color: AppTheme.danger),
+                                        tooltip: 'Kelola / Hapus Lowongan',
+                                        onPressed: () => _showManageVacancyDialog(context, ref, v),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),

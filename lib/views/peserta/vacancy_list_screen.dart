@@ -15,12 +15,13 @@ class VacancyListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vacanciesAsync = ref.watch(vacancyListProvider);
     final filter = ref.watch(vacancyFilterProvider);
+    final isMobileScreen = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Eksplorasi Lowongan Magang',
       currentRoute: '/peserta/lowongan',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobileScreen ? 16 : 24, vertical: isMobileScreen ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -163,85 +164,79 @@ class VacancyListScreen extends ConsumerWidget {
                       builder: (context, constraints) {
                         final isDesktop = constraints.maxWidth >= 900;
                         final isMobile = constraints.maxWidth < 600;
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: isDesktop ? 2 : 1,
-                            childAspectRatio: isDesktop ? 1.75 : (isMobile ? 1.18 : 1.4),
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 16,
-                          ),
-                          itemCount: activeVacancies.length,
-                          itemBuilder: (context, index) {
-                            final v = activeVacancies[index];
-                            final initial = (v.namaPerusahaan != null && v.namaPerusahaan!.isNotEmpty)
-                                ? v.namaPerusahaan![0].toUpperCase()
-                                : 'P';
 
-                            return Container(
-                              padding: EdgeInsets.all(isMobile ? 16 : 22),
-                              decoration: BoxDecoration(
-                                color: AppTheme.surface(context),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: AppTheme.border(context), width: 1.1),
-                                boxShadow: AppTheme.getCardShadow(context),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          gradient: AppTheme.primaryGradient,
-                                          borderRadius: BorderRadius.circular(12),
+                        Widget buildVacancyCard(int index) {
+                          final v = activeVacancies[index];
+                          final initial = (v.namaPerusahaan != null && v.namaPerusahaan!.isNotEmpty)
+                              ? v.namaPerusahaan![0].toUpperCase()
+                              : 'P';
+
+                          return Container(
+                            padding: EdgeInsets.all(isMobile ? 16 : 22),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surface(context),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppTheme.border(context), width: 1.1),
+                              boxShadow: AppTheme.getCardShadow(context),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        gradient: AppTheme.primaryGradient,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        initial,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
                                         ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          initial,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 18,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            v.posisi,
+                                            style: TextStyle(
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppTheme.text(context),
+                                              letterSpacing: -0.2,
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              v.posisi,
-                                              style: TextStyle(
-                                                fontSize: 15.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppTheme.text(context),
-                                                letterSpacing: -0.2,
-                                              ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            v.namaPerusahaan ?? 'Perusahaan Mitra',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              color: AppTheme.mutedText(context),
+                                              fontWeight: FontWeight.w500,
                                             ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              v.namaPerusahaan ?? 'Perusahaan Mitra',
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                color: AppTheme.mutedText(context),
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
-                                      StatusBadge(status: v.sistemKerja),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    StatusBadge(status: v.sistemKerja),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
 
-                                  // Short Description
+                                // Short Description
+                                if (isDesktop)
                                   Expanded(
                                     child: Text(
                                       v.deskripsi,
@@ -249,44 +244,73 @@ class VacancyListScreen extends ConsumerWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(fontSize: 13, color: AppTheme.textSecondary(context), height: 1.45),
                                     ),
+                                  )
+                                else
+                                  Text(
+                                    v.deskripsi,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 13, color: AppTheme.textSecondary(context), height: 1.45),
                                   ),
-                                  const SizedBox(height: 12),
+                                const SizedBox(height: 12),
 
-                                  // Details Chips
-                                  Wrap(
-                                    spacing: 12,
-                                    runSpacing: 6,
-                                    children: [
-                                      _infoTag(context, LucideIcons.mapPin, v.lokasi),
-                                      _infoTag(context, LucideIcons.clock, '${v.durasiBulan} Bulan'),
-                                      _infoTag(context, LucideIcons.users, 'Kuota: ${v.kuota}'),
-                                      _infoTag(context, LucideIcons.calendar, 'Deadline: ${DateFormat('dd MMM').format(v.batasPendaftaran)}'),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
+                                // Details Chips
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    _infoTag(context, LucideIcons.mapPin, v.lokasi),
+                                    _infoTag(context, LucideIcons.clock, '${v.durasiBulan} Bulan'),
+                                    _infoTag(context, LucideIcons.users, 'Kuota: ${v.kuota}'),
+                                    _infoTag(context, LucideIcons.calendar, 'Deadline: ${DateFormat('dd MMM').format(v.batasPendaftaran)}'),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
 
-                                  // Action Buttons
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: OutlinedButton(
-                                          onPressed: () => context.go('/peserta/lowongan/${v.id}'),
-                                          child: const Text('Detail Lengkap'),
-                                        ),
+                                // Action Buttons
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => context.go('/peserta/lowongan/${v.id}'),
+                                        child: const Text('Detail Lengkap', overflow: TextOverflow.ellipsis),
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: ElevatedButton(
-                                          onPressed: () => context.go('/peserta/daftar/${v.id}'),
-                                          child: const Text('Daftar Magang'),
-                                        ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: () => context.go('/peserta/daftar/${v.id}'),
+                                        child: const Text('Daftar Magang', overflow: TextOverflow.ellipsis),
                                       ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        if (!isDesktop) {
+                          return ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: activeVacancies.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 14),
+                            itemBuilder: (context, index) => buildVacancyCard(index),
+                          );
+                        }
+
+                        return GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 1.75,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                          ),
+                          itemCount: activeVacancies.length,
+                          itemBuilder: (context, index) => buildVacancyCard(index),
                         );
                       },
                     ),

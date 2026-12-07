@@ -105,12 +105,13 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final user = authState.userProfile;
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Profil Mahasiswa',
       currentRoute: '/peserta/profil',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
         child: Center(
           child: Container(
             constraints: const BoxConstraints(maxWidth: 780),
@@ -158,18 +159,20 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   user?.namaLengkap ?? 'Peserta Magang',
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontSize: isMobile ? 18 : 20,
                                     fontWeight: FontWeight.w800,
                                     color: AppTheme.text(context),
                                     letterSpacing: -0.3,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
@@ -244,25 +247,38 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'NIM (Nomor Induk Mahasiswa)',
-                              controller: _nimCtrl,
-                              prefixIcon: Icon(LucideIcons.creditCard, size: 18, color: AppTheme.mutedText(context)),
+                      if (isMobile) ...[
+                        CustomTextField(
+                          label: 'NIM (Nomor Induk Mahasiswa)',
+                          controller: _nimCtrl,
+                          prefixIcon: Icon(LucideIcons.creditCard, size: 18, color: AppTheme.mutedText(context)),
+                        ),
+                        const SizedBox(height: 16),
+                        CustomTextField(
+                          label: 'Nomor WhatsApp / HP',
+                          controller: _telpCtrl,
+                          prefixIcon: Icon(LucideIcons.phone, size: 18, color: AppTheme.mutedText(context)),
+                        ),
+                      ] else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: CustomTextField(
+                                label: 'NIM (Nomor Induk Mahasiswa)',
+                                controller: _nimCtrl,
+                                prefixIcon: Icon(LucideIcons.creditCard, size: 18, color: AppTheme.mutedText(context)),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Nomor WhatsApp / HP',
-                              controller: _telpCtrl,
-                              prefixIcon: Icon(LucideIcons.phone, size: 18, color: AppTheme.mutedText(context)),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: CustomTextField(
+                                label: 'Nomor WhatsApp / HP',
+                                controller: _telpCtrl,
+                                prefixIcon: Icon(LucideIcons.phone, size: 18, color: AppTheme.mutedText(context)),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: 24),
                       Divider(color: AppTheme.borderSubtleColor(context), height: 1),
                       const SizedBox(height: 20),
@@ -279,25 +295,38 @@ class _PesertaProfileScreenState extends ConsumerState<PesertaProfileScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Universitas / Institut',
-                              controller: _univCtrl,
-                              prefixIcon: Icon(LucideIcons.building, size: 18, color: AppTheme.mutedText(context)),
+                      if (isMobile) ...[
+                        CustomTextField(
+                          label: 'Universitas / Institut',
+                          controller: _univCtrl,
+                          prefixIcon: Icon(LucideIcons.building, size: 18, color: AppTheme.mutedText(context)),
+                        ),
+                        const SizedBox(height: 16),
+                        CustomTextField(
+                          label: 'Program Studi',
+                          controller: _prodiCtrl,
+                          prefixIcon: Icon(LucideIcons.bookOpen, size: 18, color: AppTheme.mutedText(context)),
+                        ),
+                      ] else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: CustomTextField(
+                                label: 'Universitas / Institut',
+                                controller: _univCtrl,
+                                prefixIcon: Icon(LucideIcons.building, size: 18, color: AppTheme.mutedText(context)),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: CustomTextField(
-                              label: 'Program Studi',
-                              controller: _prodiCtrl,
-                              prefixIcon: Icon(LucideIcons.bookOpen, size: 18, color: AppTheme.mutedText(context)),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: CustomTextField(
+                                label: 'Program Studi',
+                                controller: _prodiCtrl,
+                                prefixIcon: Icon(LucideIcons.bookOpen, size: 18, color: AppTheme.mutedText(context)),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: 16),
 
                       CustomTextField(

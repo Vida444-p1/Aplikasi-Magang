@@ -179,7 +179,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     final isDark = AppTheme.isDark(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/login');
+        }
+      },
+      child: Scaffold(
       backgroundColor: isDark ? AppTheme.bgDark : const Color(0xFFF1F5F9),
       body: Stack(
         children: [
@@ -405,6 +415,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

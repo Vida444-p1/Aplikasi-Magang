@@ -25,6 +25,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
     final pesertaId = authState.userProfile?.pesertaDetails?.id ?? 'pes-1';
     final applicationsAsync = ref.watch(myApplicationsProvider(pesertaId));
     final isDark = AppTheme.isDark(context);
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Status Lamaran Saya',
@@ -40,23 +41,26 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
         onRefresh: () async => ref.refresh(myApplicationsProvider(pesertaId)),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header title & description
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Header title & description (responsive)
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.start,
+                spacing: 16,
+                runSpacing: 12,
                 children: [
-                  Expanded(
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 540),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Riwayat Pendaftaran Magang',
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: isMobile ? 19 : 22,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.4,
                             color: AppTheme.text(context),
@@ -70,7 +74,6 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 16),
                   ElevatedButton.icon(
                     onPressed: () => context.go('/peserta/lowongan'),
                     icon: const Icon(LucideIcons.compass, size: 16),
@@ -193,7 +196,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                           boxShadow: AppTheme.getCardShadow(context),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(22),
+                          padding: EdgeInsets.all(isMobile ? 16 : 22),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -202,8 +205,8 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Container(
-                                    width: 48,
-                                    height: 48,
+                                    width: isMobile ? 42 : 48,
+                                    height: isMobile ? 42 : 48,
                                     decoration: BoxDecoration(
                                       color: isAccepted
                                           ? AppTheme.success.withValues(alpha: 0.15)
@@ -219,11 +222,11 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                                       child: Icon(
                                         isAccepted ? LucideIcons.checkCircle : LucideIcons.briefcase,
                                         color: isAccepted ? AppTheme.success : AppTheme.primary,
-                                        size: 22,
+                                        size: isMobile ? 19 : 22,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 16),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,37 +234,49 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                                         Text(
                                           vac?.posisi ?? 'Posisi Magang',
                                           style: TextStyle(
-                                            fontSize: 16.5,
+                                            fontSize: isMobile ? 15 : 16.5,
                                             fontWeight: FontWeight.w700,
                                             color: AppTheme.text(context),
                                             letterSpacing: -0.2,
                                           ),
                                         ),
-                                        const SizedBox(height: 3),
-                                        Row(
+                                        const SizedBox(height: 4),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          crossAxisAlignment: WrapCrossAlignment.center,
                                           children: [
-                                            Icon(LucideIcons.building2, size: 13, color: AppTheme.mutedText(context)),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              vac?.namaPerusahaan ?? 'Perusahaan Mitra',
-                                              style: TextStyle(fontSize: 13, color: AppTheme.mutedText(context), fontWeight: FontWeight.w500),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(LucideIcons.building2, size: 13, color: AppTheme.mutedText(context)),
+                                                const SizedBox(width: 5),
+                                                Flexible(
+                                                  child: Text(
+                                                    vac?.namaPerusahaan ?? 'Perusahaan Mitra',
+                                                    style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context), fontWeight: FontWeight.w500),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            if (vac?.lokasi != null) ...[
-                                              const SizedBox(width: 10),
-                                              Text('•', style: TextStyle(color: AppTheme.lightText(context))),
-                                              const SizedBox(width: 10),
-                                              Icon(LucideIcons.mapPin, size: 13, color: AppTheme.mutedText(context)),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                vac!.lokasi,
-                                                style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
+                                            if (vac?.lokasi != null)
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(LucideIcons.mapPin, size: 13, color: AppTheme.mutedText(context)),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    vac!.lokasi,
+                                                    style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
+                                                  ),
+                                                ],
                                               ),
-                                            ],
                                           ],
                                         ),
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
                                   StatusBadge(status: app.status),
                                 ],
                               ),

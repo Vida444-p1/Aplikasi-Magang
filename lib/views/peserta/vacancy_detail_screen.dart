@@ -28,8 +28,10 @@ class VacancyDetailScreen extends ConsumerWidget {
             return const Center(child: Text('Lowongan tidak ditemukan.'));
           }
 
+          final isMobile = MediaQuery.of(context).size.width < 700;
+
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(isMobile ? 16 : 24),
             child: Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 860),
@@ -87,12 +89,19 @@ class VacancyDetailScreen extends ConsumerWidget {
                                         style: const TextStyle(fontSize: 15, color: AppTheme.textMuted, fontWeight: FontWeight.w600),
                                       ),
                                       const SizedBox(height: 6),
-                                      Row(
+                                      Wrap(
+                                        spacing: 10,
+                                        runSpacing: 6,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
                                         children: [
-                                          const Icon(LucideIcons.mapPin, size: 14, color: AppTheme.textLight),
-                                          const SizedBox(width: 4),
-                                          Text(v.lokasi, style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted)),
-                                          const SizedBox(width: 12),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(LucideIcons.mapPin, size: 14, color: AppTheme.textLight),
+                                              const SizedBox(width: 4),
+                                              Text(v.lokasi, style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted)),
+                                            ],
+                                          ),
                                           StatusBadge(status: v.sistemKerja),
                                         ],
                                       ),
@@ -118,12 +127,15 @@ class VacancyDetailScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 24),
 
-                            ElevatedButton.icon(
-                              onPressed: () => context.go('/peserta/daftar/${v.id}'),
-                              icon: const Icon(LucideIcons.send, size: 18),
-                              label: const Text('Daftar Magang Sekarang', style: TextStyle(fontSize: 15)),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                            SizedBox(
+                              width: isMobile ? double.infinity : null,
+                              child: ElevatedButton.icon(
+                                onPressed: () => context.go('/peserta/daftar/${v.id}'),
+                                icon: const Icon(LucideIcons.send, size: 18),
+                                label: const Text('Daftar Magang Sekarang', style: TextStyle(fontSize: 15)),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 15),
+                                ),
                               ),
                             ),
                           ],

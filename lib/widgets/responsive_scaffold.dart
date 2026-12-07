@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/theme/app_theme.dart';
+import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import 'app_sidebar.dart';
 
-class ResponsiveScaffold extends ConsumerWidget {
+class ResponsiveScaffold extends ConsumerStatefulWidget {
   final Widget body;
   final String title;
   final String currentRoute;
@@ -23,14 +25,73 @@ class ResponsiveScaffold extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ResponsiveScaffold> createState() => _ResponsiveScaffoldState();
+}
+
+class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  DateTime? _lastBackPressTime;
+
+  String _dashboardRouteForRole(String role) {
+    if (role == 'perusahaan') return '/perusahaan/dashboard';
+    if (role == 'admin') return '/admin/dashboard';
+    return '/peserta/dashboard';
+  }
+
+  void _handleBackNavigation(BuildContext context, String activeRole) {
+    // 1. Jika drawer mobile sedang terbuka, tutup drawer dulu
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _scaffoldKey.currentState?.closeDrawer();
+      return;
+    }
+
+    // 2. Jika ada rute yang bisa di-pop (misal dialog/sub-route yang di-push), pop dulu
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+
+    // 3. Jika sedang di halaman menu selain dashboard, kembali ke dashboard perannya
+    final dashboardRoute = _dashboardRouteForRole(activeRole);
+    if (widget.currentRoute != dashboardRoute) {
+      context.go(dashboardRoute);
+      return;
+    }
+
+    // 4. Jika sudah di dashboard, wajib tekan Back 2x dalam 2 detik untuk keluar
+    final now = DateTime.now();
+    if (_lastBackPressTime == null || now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
+      _lastBackPressTime = now;
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tekan tombol kembali sekali lagi untuk keluar dari aplikasi.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    SystemNavigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 850;
     final isDark = AppTheme.isDark(context);
+    final activeRole = ref.watch(authProvider).activeRole;
 
-    return Scaffold(
-      backgroundColor: AppTheme.background(context),
-      drawer: isDesktop ? null : Drawer(child: AppSidebar(currentRoute: currentRoute)),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackNavigation(context, activeRole);
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: AppTheme.background(context),
+        drawer: isDesktop ? null : Drawer(child: AppSidebar(currentRoute: widget.currentRoute)),
       appBar: AppBar(
         backgroundColor: AppTheme.surface(context),
         elevation: 0,
@@ -49,7 +110,7 @@ class ResponsiveScaffold extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              title,
+              widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -108,7 +169,7 @@ class ResponsiveScaffold extends ConsumerWidget {
               ),
             ],
           ),
-          if (actions != null) ...actions!,
+          if (widget.actions != null) ...widget.actions!,
           const SizedBox(width: 12),
         ],
         bottom: PreferredSize(
@@ -119,7 +180,7 @@ class ResponsiveScaffold extends ConsumerWidget {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isDesktop) AppSidebar(currentRoute: currentRoute),
+          if (isDesktop) AppSidebar(currentRoute: widget.currentRoute),
           Expanded(
             child: Stack(
               fit: StackFit.expand,
@@ -158,14 +219,15 @@ class ResponsiveScaffold extends ConsumerWidget {
 
                 // Main Content
                 Positioned.fill(
-                  child: body,
+                  child: widget.body,
                 ),
               ],
             ),
           ),
         ],
       ),
-      floatingActionButton: floatingActionButton,
+      floatingActionButton: widget.floatingActionButton,
+      ),
     );
   }
 }

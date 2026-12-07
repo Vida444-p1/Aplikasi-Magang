@@ -132,30 +132,35 @@ class AdminMonitoringScreen extends ConsumerWidget {
                         boxShadow: AppTheme.getCardShadow(context),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(22),
+                        padding: EdgeInsets.all(isMobile ? 16 : 22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.primaryLight.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(8),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(LucideIcons.user, size: 16, color: AppTheme.primary),
                                       ),
-                                      child: const Icon(LucideIcons.user, size: 16, color: AppTheme.primary),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      '${act.namaPeserta ?? 'Vida Rizki Prasetyo'} (NIM: ${act.nimPeserta ?? '25523013'})',
-                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.text(context)),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          '${act.namaPeserta ?? 'Vida Rizki Prasetyo'} (NIM: ${act.nimPeserta ?? '25523013'})',
+                                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppTheme.text(context)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 StatusBadge(status: act.statusKegiatan),
                               ],
                             ),
@@ -170,22 +175,32 @@ class AdminMonitoringScreen extends ConsumerWidget {
                               style: const TextStyle(fontSize: 13, color: AppTheme.textMuted, height: 1.45),
                             ),
                             const SizedBox(height: 14),
-                            Row(
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Icon(LucideIcons.calendar, size: 13, color: AppTheme.textLight),
-                                const SizedBox(width: 5),
-                                Text(
-                                  DateFormat('dd MMMM yyyy').format(act.tanggal),
-                                  style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(LucideIcons.calendar, size: 13, color: AppTheme.textLight),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      DateFormat('dd MMMM yyyy').format(act.tanggal),
+                                      style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 10),
-                                const Text('•', style: TextStyle(color: AppTheme.textLight)),
-                                const SizedBox(width: 10),
-                                const Icon(LucideIcons.clock, size: 13, color: AppTheme.textLight),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '${act.durasiJam} Jam Kerja Diakui',
-                                  style: const TextStyle(fontSize: 12, color: AppTheme.textMuted, fontWeight: FontWeight.w500),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(LucideIcons.clock, size: 13, color: AppTheme.textLight),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '${act.durasiJam} Jam Kerja Diakui',
+                                      style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

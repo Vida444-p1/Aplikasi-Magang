@@ -107,81 +107,117 @@ class AdminVacanciesScreen extends ConsumerWidget {
                         boxShadow: AppTheme.getCardShadow(context),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Row(
+                        padding: EdgeInsets.all(isMobile ? 16 : 20),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: AppTheme.primaryLight.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Center(
-                                child: Icon(LucideIcons.briefcase, color: AppTheme.primary, size: 22),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    v.posisi,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.text(context),
-                                      letterSpacing: -0.2,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Row(
-                                    children: [
-                                      const Icon(LucideIcons.building2, size: 13, color: AppTheme.textMuted),
-                                      const SizedBox(width: 4),
-                                      Text(v.namaPerusahaan ?? 'Perusahaan Mitra', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textMuted)),
-                                      const SizedBox(width: 8),
-                                      const Text('•', style: TextStyle(color: AppTheme.textLight)),
-                                      const SizedBox(width: 8),
-                                      const Icon(LucideIcons.mapPin, size: 13, color: AppTheme.textMuted),
-                                      const SizedBox(width: 4),
-                                      Text(v.lokasi, style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted)),
-                                      const SizedBox(width: 8),
-                                      const Text('•', style: TextStyle(color: AppTheme.textLight)),
-                                      const SizedBox(width: 8),
-                                      Text('Kuota: ${v.kuota} Orang', style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted)),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Batas Pendaftaran: ${DateFormat('dd MMMM yyyy').format(v.batasPendaftaran)}',
-                                    style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
                             Row(
-                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  width: isMobile ? 40 : 46,
+                                  height: isMobile ? 40 : 46,
                                   decoration: BoxDecoration(
-                                    color: AppTheme.isDark(context) ? AppTheme.bgDark : AppTheme.bgLight,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: AppTheme.border(context)),
+                                    color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Text(
-                                    'MAGANG',
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textMuted),
+                                  child: Center(
+                                    child: Icon(LucideIcons.briefcase, color: AppTheme.primary, size: isMobile ? 19 : 22),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                StatusBadge(status: v.status),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        v.posisi,
+                                        style: TextStyle(
+                                          fontSize: isMobile ? 15 : 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.text(context),
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(LucideIcons.building2, size: 13, color: AppTheme.textMuted),
+                                              const SizedBox(width: 4),
+                                              Text(v.namaPerusahaan ?? 'Perusahaan Mitra', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted)),
+                                            ],
+                                          ),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(LucideIcons.mapPin, size: 13, color: AppTheme.textMuted),
+                                              const SizedBox(width: 4),
+                                              Text(v.lokasi, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                                            ],
+                                          ),
+                                          Text('Kuota: ${v.kuota} Orang', style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Batas Pendaftaran: ${DateFormat('dd MMMM yyyy').format(v.batasPendaftaran)}',
+                                        style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (!isMobile) ...[
+                                  const SizedBox(width: 12),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.isDark(context) ? AppTheme.bgDark : AppTheme.bgLight,
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: AppTheme.border(context)),
+                                        ),
+                                        child: const Text(
+                                          'MAGANG',
+                                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textMuted),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      StatusBadge(status: v.status),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
+                            if (isMobile) ...[
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.isDark(context) ? AppTheme.bgDark : AppTheme.bgLight,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: AppTheme.border(context)),
+                                    ),
+                                    child: const Text(
+                                      'MAGANG',
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textMuted),
+                                    ),
+                                  ),
+                                  StatusBadge(status: v.status),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),

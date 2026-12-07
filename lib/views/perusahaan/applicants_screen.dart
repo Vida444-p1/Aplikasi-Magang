@@ -215,7 +215,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
                         boxShadow: AppTheme.getCardShadow(context),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(22),
+                        padding: EdgeInsets.all(isMobile ? 16 : 22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -274,28 +274,37 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
                             Divider(color: AppTheme.borderSubtleColor(context), height: 1),
                             const SizedBox(height: 14),
 
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(LucideIcons.calendar, size: 14, color: AppTheme.lightText(context)),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Mendaftar: ${DateFormat('dd MMMM yyyy, HH:mm').format(app.tanggalDaftar)} WIB',
-                                      style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
-                                    ),
-                                  ],
-                                ),
-                                ElevatedButton.icon(
-                                  onPressed: () => context.go('/perusahaan/pelamar/${app.id}'),
-                                  icon: const Icon(LucideIcons.fileSearch, size: 15),
-                                  label: const Text('Review Berkas & Keputusan'),
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(LucideIcons.calendar, size: 14, color: AppTheme.lightText(context)),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          'Mendaftar: ${DateFormat('dd MMMM yyyy, HH:mm').format(app.tanggalDaftar)} WIB',
+                                          style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                  ElevatedButton.icon(
+                                    onPressed: () => context.go('/perusahaan/pelamar/${app.id}'),
+                                    icon: const Icon(LucideIcons.fileSearch, size: 15),
+                                    label: const Text('Review Berkas & Keputusan'),
+                                    style: ElevatedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
