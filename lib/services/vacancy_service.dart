@@ -83,17 +83,24 @@ class VacancyService {
     return [];
   }
 
-  // Tambah lowongan baru (Cepat, aman, tidak akan stuck)
+  // Tambah lowongan baru (Cepat, aman, sinkron ID Supabase antara Web & Mobile)
   Future<void> createVacancy(VacancyModel vacancy) async {
     // 1. Simpan langsung ke memori lokal
     _mockVacancies.insert(0, vacancy);
 
-    // 2. Upayakan simpan ke Supabase jika terhubung (maksimum 2 detik)
+    // 2. Upayakan simpan ke Supabase jika terhubung & perbarui ID lokal dengan UUID asli
     try {
-      await _client
+      final inserted = await _client
           .from('lowongan')
           .insert(vacancy.toJson())
-          .timeout(const Duration(seconds: 2));
+          .select('*, perusahaan:perusahaan_id(nama_perusahaan, alamat)')
+          .single()
+          .timeout(const Duration(seconds: 3));
+      final savedModel = VacancyModel.fromJson(inserted);
+      final idx = _mockVacancies.indexWhere((v) => v.id == vacancy.id);
+      if (idx != -1) {
+        _mockVacancies[idx] = savedModel;
+      }
     } catch (e) {
       debugPrint('Penyimpanan online Supabase dilewati (mode offline/mock aktif): $e');
     }

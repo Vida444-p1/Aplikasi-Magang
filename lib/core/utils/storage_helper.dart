@@ -1,9 +1,9 @@
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'local_file_reader.dart';
 import 'supabase_config.dart';
 
 class UploadedFileInfo {
@@ -95,9 +95,8 @@ class StorageHelper {
     }
 
     if (!kIsWeb && !trimmed.startsWith('http') && !trimmed.startsWith('local-doc://')) {
-      final localFile = File(trimmed);
-      if (await localFile.exists()) {
-        final bytes = await localFile.readAsBytes();
+      final bytes = await readLocalFileBytes(trimmed);
+      if (bytes != null) {
         if (trimmed.toLowerCase().endsWith('.pdf')) {
           await Printing.layoutPdf(onLayout: (_) async => bytes);
           return true;
