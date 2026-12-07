@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import '../../models/vacancy_model.dart';
 import '../../views/auth/login_screen.dart';
 import '../../views/auth/register_screen.dart';
 import '../../views/peserta/peserta_dashboard_screen.dart';
@@ -146,6 +147,13 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/perusahaan/lowongan/tambah',
       builder: (context, state) => const VacancyFormScreen(),
+    ),
+    GoRoute(
+      path: '/perusahaan/lowongan/edit/:id',
+      builder: (context, state) => VacancyFormScreen(
+        vacancyId: state.pathParameters['id'],
+        existingVacancy: state.extra as VacancyModel?,
+      ),
     ),
     GoRoute(
       path: '/perusahaan/pelamar',

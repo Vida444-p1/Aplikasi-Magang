@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/ai_match_result.dart';
 import '../../providers/ai_matcher_provider.dart';
+import '../../providers/application_provider.dart';
+import '../../providers/vacancy_provider.dart';
 
 class PerusahaanAICard extends ConsumerStatefulWidget {
   const PerusahaanAICard({super.key});
@@ -21,7 +23,14 @@ class _PerusahaanAICardState extends ConsumerState<PerusahaanAICard> {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 700;
-    final matchResultsAsync = ref.watch(aiMatchResultsProvider(_selectedVacancyId));
+    final allApplicants = ref.watch(allApplicantsProvider).value ?? [];
+    final vacancies = ref.watch(vacancyListProvider).value ?? [];
+    final effectiveVacancyId = allApplicants.any((a) => a.lowonganId == _selectedVacancyId)
+        ? _selectedVacancyId
+        : (allApplicants.isNotEmpty
+            ? allApplicants.first.lowonganId
+            : (vacancies.isNotEmpty ? vacancies.first.id : _selectedVacancyId));
+    final matchResultsAsync = ref.watch(aiMatchResultsProvider(effectiveVacancyId));
 
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 22),

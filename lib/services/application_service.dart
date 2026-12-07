@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/utils/supabase_config.dart';
 import '../models/application_model.dart';
-import '../models/profile_model.dart';
 import '../models/vacancy_model.dart';
 import 'notification_service.dart';
 import 'vacancy_service.dart';
@@ -10,83 +9,8 @@ import 'vacancy_service.dart';
 class ApplicationService {
   final SupabaseClient _client = SupabaseConfig.client;
 
-  // In-memory static storage agar data pendaftaran langsung reaktif & tidak hang di mode prototype
-  static final List<ApplicationModel> _mockApplications = [
-    ApplicationModel(
-      id: 'app-1',
-      lowonganId: 'vac-1',
-      pesertaId: 'pes-1',
-      tanggalDaftar: DateTime.now().subtract(const Duration(days: 3)),
-      cvUrl: 'https://storage.supabase.co/documents/cv-vidar.pdf',
-      suratPengantarUrl: 'https://storage.supabase.co/documents/surat_kampus.pdf',
-      portofolioUrl: 'https://github.com/vidar',
-      status: 'diterima',
-      catatanPerusahaan: 'Selamat! Hasil portofolio Flutter Anda sangat memuaskan.',
-      namaPeserta: 'Vida Rizki Prasetyo',
-      emailPeserta: 'vidar@student.uii.ac.id',
-      peserta: PesertaProfile(
-        id: 'pes-1',
-        userId: 'peserta-001',
-        nim: '21523001',
-        programStudi: 'Teknik Informatika',
-        universitas: 'Universitas Islam Indonesia',
-        keahlian: ['Flutter', 'Dart', 'Supabase', 'Git', 'REST API', 'Riverpod'],
-        cvUrl: 'https://storage.supabase.co/documents/cv-vidar.pdf',
-      ),
-      vacancy: VacancyModel(
-        id: 'vac-1',
-        perusahaanId: 'per-1',
-        posisi: 'Flutter & Mobile Developer Intern',
-        bidang: 'Teknologi Informasi',
-        deskripsi: 'Pengembangan aplikasi mobile Flutter terintegrasi Supabase.',
-        persyaratan: '• Mahasiswa tingkat akhir jurusan Teknik Informatika/Sistem Informasi\n• Memahami dasar Dart & Flutter\n• Terbiasa dengan Git/GitHub',
-        lokasi: 'Yogyakarta',
-        sistemKerja: 'hybrid',
-        durasiBulan: 6,
-        kuota: 3,
-        batasPendaftaran: DateTime.now().add(const Duration(days: 20)),
-        status: 'aktif',
-        namaPerusahaan: 'PT Teknologi Nusantara Digital',
-        alamatPerusahaan: 'Jl. Kaliurang KM 9, Sleman',
-      ),
-    ),
-    ApplicationModel(
-      id: 'app-2',
-      lowonganId: 'vac-2',
-      pesertaId: 'pes-1',
-      tanggalDaftar: DateTime.now().subtract(const Duration(days: 6)),
-      cvUrl: 'https://storage.supabase.co/documents/cv-vidar.pdf',
-      status: 'diproses',
-      catatanPerusahaan: 'Berkas sedang direview oleh Head of Design.',
-      namaPeserta: 'Vida Rizki Prasetyo',
-      emailPeserta: 'vidar@student.uii.ac.id',
-      peserta: PesertaProfile(
-        id: 'pes-1',
-        userId: 'peserta-001',
-        nim: '21523001',
-        programStudi: 'Teknik Informatika',
-        universitas: 'Universitas Islam Indonesia',
-        keahlian: ['Flutter', 'Dart', 'Supabase', 'Git', 'REST API', 'Riverpod'],
-        cvUrl: 'https://storage.supabase.co/documents/cv-vidar.pdf',
-      ),
-      vacancy: VacancyModel(
-        id: 'vac-2',
-        perusahaanId: 'per-2',
-        posisi: 'UI/UX Designer Intern',
-        bidang: 'Desain Grafis',
-        deskripsi: 'Merancang wireframe & prototype produk.',
-        persyaratan: '• Menguasai Figma dan prinsip dasar Design System\n• Memiliki portofolio UI/UX\n• Komunikatif dan kreatif',
-        lokasi: 'Jakarta Selatan',
-        sistemKerja: 'wfh',
-        durasiBulan: 3,
-        kuota: 2,
-        batasPendaftaran: DateTime.now().add(const Duration(days: 14)),
-        status: 'aktif',
-        namaPerusahaan: 'Inovasi Kreatif Studio',
-        alamatPerusahaan: 'TB Simatupang, Jakarta',
-      ),
-    ),
-  ];
+  // In-memory static storage (kosong di awal; terisi saat ada mahasiswa yang melamar)
+  static final List<ApplicationModel> _mockApplications = [];
 
   // Mengirim pendaftaran magang baru
   Future<void> submitApplication({
@@ -96,6 +20,8 @@ class ApplicationService {
     String? suratPengantarUrl,
     String? portofolioUrl,
     VacancyModel? vacancy,
+    String? namaPeserta,
+    String? emailPeserta,
   }) async {
     // 1. Dapatkan detail lowongan jika belum tersedia
     final resolvedVacancy = vacancy ?? await VacancyService().getVacancyById(lowonganId);
@@ -110,8 +36,12 @@ class ApplicationService {
       suratPengantarUrl: suratPengantarUrl,
       portofolioUrl: portofolioUrl,
       status: 'menunggu',
-      namaPeserta: 'Vida Rizki Prasetyo',
-      emailPeserta: 'vidar@student.uii.ac.id',
+      namaPeserta: (namaPeserta != null && namaPeserta.trim().isNotEmpty)
+          ? namaPeserta.trim()
+          : 'Vida Rizki Prasetyo',
+      emailPeserta: (emailPeserta != null && emailPeserta.trim().isNotEmpty)
+          ? emailPeserta.trim()
+          : 'vidar@student.uii.ac.id',
       vacancy: resolvedVacancy,
     );
     _mockApplications.insert(0, newApp);
@@ -152,12 +82,35 @@ class ApplicationService {
     return [];
   }
 
+  // Mengambil seluruh pendaftar magang dari semua lowongan (Role Perusahaan)
+  Future<List<ApplicationModel>> getAllApplicants() async {
+    final List<ApplicationModel> merged = List.from(_mockApplications);
+    try {
+      final res = await _client
+          .from('pendaftaran')
+          .select('*, lowongan(*, perusahaan:perusahaan_id(nama_perusahaan, alamat)), peserta:peserta_id(*, profiles(nama_lengkap, email, nomor_telepon))')
+          .order('tanggal_daftar', ascending: false)
+          .timeout(const Duration(seconds: 3));
+
+      final remoteList = (res as List).map((e) => ApplicationModel.fromJson(e)).toList();
+      final existingIds = merged.map((e) => e.id).toSet();
+      for (final item in remoteList) {
+        if (!existingIds.contains(item.id)) {
+          merged.add(item);
+        }
+      }
+    } catch (e) {
+      debugPrint('getAllApplicants notice: $e');
+    }
+    return merged;
+  }
+
   // Mengambil pendaftar untuk suatu lowongan (Role Perusahaan)
   Future<List<ApplicationModel>> getApplicantsByVacancyId(String lowonganId) async {
     try {
       final res = await _client
           .from('pendaftaran')
-          .select('*, peserta:peserta_id(*, profiles(nama_lengkap, email, nomor_telepon))')
+          .select('*, lowongan(*, perusahaan:perusahaan_id(nama_perusahaan, alamat)), peserta:peserta_id(*, profiles(nama_lengkap, email, nomor_telepon))')
           .eq('lowongan_id', lowonganId)
           .order('tanggal_daftar', ascending: false)
           .timeout(const Duration(seconds: 2));
@@ -167,7 +120,7 @@ class ApplicationService {
     } catch (e) {
       debugPrint('getApplicantsByVacancyId notice: $e');
     }
-    return List.from(_mockApplications);
+    return _mockApplications.where((a) => a.lowonganId == lowonganId).toList();
   }
 
   // Mengambil detail pendaftaran berdasarkan ID

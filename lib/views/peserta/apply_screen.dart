@@ -21,9 +21,9 @@ class ApplyScreen extends ConsumerStatefulWidget {
 }
 
 class _ApplyScreenState extends ConsumerState<ApplyScreen> {
-  final _cvController = TextEditingController(text: 'https://storage.supabase.co/documents/cv-vidar.pdf');
-  final _suratController = TextEditingController(text: 'https://storage.supabase.co/documents/surat-kampus.pdf');
-  final _portfolioController = TextEditingController(text: 'https://github.com/vidar');
+  final _cvController = TextEditingController();
+  final _suratController = TextEditingController();
+  final _portfolioController = TextEditingController();
   bool _isLoading = false;
   String? _cvFileName;
   String? _suratFileName;
@@ -79,6 +79,38 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
   }
 
   void _handleSubmit() async {
+    final cv = _cvController.text.trim();
+    final surat = _suratController.text.trim();
+    final portfolio = _portfolioController.text.trim();
+
+    if (cv.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wajib melampirkan/mengisi Dokumen CV terlebih dahulu.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+    if (surat.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wajib melampirkan/mengisi Surat Pengantar Kampus terlebih dahulu.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+    if (portfolio.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wajib mengisi Link Portofolio terlebih dahulu.'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -93,11 +125,14 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
         suratPengantarUrl: _suratController.text.trim(),
         portofolioUrl: _portfolioController.text.trim(),
         vacancy: vacancy,
+        namaPeserta: authState.userProfile?.namaLengkap,
+        emailPeserta: authState.userProfile?.email,
       );
 
-      // Invalidate provider agar halaman Lamaran Saya langsung menampilkan data terbaru
+      // Invalidate provider agar halaman Lamaran Saya & Data Pendaftar langsung menampilkan data terbaru
       ref.invalidate(myApplicationsProvider(pesertaId));
       ref.invalidate(applicantsByVacancyProvider(widget.vacancyId));
+      ref.invalidate(allApplicantsProvider);
 
       if (!mounted) return;
 
@@ -272,7 +307,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
                           children: [
                             Expanded(
                               child: CustomTextField(
-                                label: 'Surat Pengantar Kampus (Opsional)',
+                                label: 'Surat Pengantar Kampus*',
                                 hint: 'Pilih file surat pengantar atau masukkan tautan',
                                 controller: _suratController,
                                 prefixIcon: const Icon(LucideIcons.mail, size: 18, color: AppTheme.textMuted),
@@ -318,7 +353,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
                         const SizedBox(height: 16),
 
                         CustomTextField(
-                          label: 'Link Portofolio (GitHub / Figma / Website)',
+                          label: 'Link Portofolio (GitHub / Figma / Website)*',
                           hint: 'https://github.com/... atau https://behance.net/...',
                           controller: _portfolioController,
                           prefixIcon: const Icon(LucideIcons.globe, size: 18, color: AppTheme.textMuted),

@@ -273,6 +273,9 @@ class VacancyListScreen extends ConsumerWidget {
                                     Expanded(
                                       child: OutlinedButton(
                                         onPressed: () => context.go('/peserta/lowongan/${v.id}'),
+                                        style: OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                                        ),
                                         child: const Text('Detail Lengkap', overflow: TextOverflow.ellipsis),
                                       ),
                                     ),
@@ -280,6 +283,9 @@ class VacancyListScreen extends ConsumerWidget {
                                     Expanded(
                                       child: ElevatedButton(
                                         onPressed: () => context.go('/peserta/daftar/${v.id}'),
+                                        style: ElevatedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                                        ),
                                         child: const Text('Daftar Magang', overflow: TextOverflow.ellipsis),
                                       ),
                                     ),

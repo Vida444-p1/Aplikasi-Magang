@@ -6,66 +6,8 @@ import '../models/vacancy_model.dart';
 class VacancyService {
   final SupabaseClient _client = SupabaseConfig.client;
 
-  // In-memory static storage agar data lowongan baru langsung tersimpan & tampil di mode prototipe
-  static final List<VacancyModel> _mockVacancies = [
-    VacancyModel(
-      id: 'vac-1',
-      perusahaanId: 'per-1',
-      posisi: 'Flutter & Mobile Developer Intern',
-      bidang: 'Teknologi Informasi',
-      deskripsi: 'Mengembangkan dan merawat aplikasi mobile berbasis Flutter dengan integrasi Supabase dan arsitektur MVVM/Clean Architecture.',
-      tanggungJawab: '• Mengembangkan widget responsif\n• Mengintegrasikan Supabase Auth & REST API\n• Melakukan unit testing dan debugging',
-      persyaratan: '• Mahasiswa tingkat akhir jurusan Teknik Informatika/Sistem Informasi\n• Memahami dasar Dart & Flutter\n• Terbiasa dengan Git/GitHub',
-      lokasi: 'Yogyakarta',
-      sistemKerja: 'hybrid',
-      durasiBulan: 6,
-      jadwal: 'Senin - Jumat (09:00 - 17:00)',
-      kuota: 3,
-      batasPendaftaran: DateTime.now().add(const Duration(days: 20)),
-      status: 'aktif',
-      namaPerusahaan: 'PT Teknologi Nusantara Digital',
-      alamatPerusahaan: 'Jl. Kaliurang KM 9, Sleman, DI Yogyakarta',
-      createdAt: DateTime.now().subtract(const Duration(days: 2)),
-    ),
-    VacancyModel(
-      id: 'vac-2',
-      perusahaanId: 'per-2',
-      posisi: 'UI/UX Designer Intern',
-      bidang: 'Desain Grafis & Kreatif',
-      deskripsi: 'Membantu perancangan antarmuka pengguna (UI) dan riset pengalaman pengguna (UX) untuk produk web dan mobile.',
-      tanggungJawab: '• Membuat wireframe, user flow, dan interactive prototype di Figma\n• Melakukan usability testing bersama mentor\n• Menyusun design system',
-      persyaratan: '• Menguasai Figma dan prinsip dasar Design System\n• Memiliki portofolio UI/UX\n• Komunikatif dan kreatif',
-      lokasi: 'Jakarta Selatan',
-      sistemKerja: 'wfh',
-      durasiBulan: 3,
-      jadwal: 'Fleksibel 20 jam/minggu',
-      kuota: 2,
-      batasPendaftaran: DateTime.now().add(const Duration(days: 14)),
-      status: 'aktif',
-      namaPerusahaan: 'Inovasi Kreatif Studio',
-      alamatPerusahaan: 'TB Simatupang, Cilandak, Jakarta Selatan',
-      createdAt: DateTime.now().subtract(const Duration(days: 5)),
-    ),
-    VacancyModel(
-      id: 'vac-3',
-      perusahaanId: 'per-3',
-      posisi: 'Backend Engineer (Node.js & Supabase)',
-      bidang: 'Teknologi Informasi',
-      deskripsi: 'Membangun API performa tinggi, edge functions, serta mengoptimalkan skema database PostgreSQL.',
-      tanggungJawab: '• Merancang skema tabel dan Row Level Security\n• Menulis Edge Functions serverless\n• Menangani integrasi pihak ketiga',
-      persyaratan: '• Memahami SQL & PostgreSQL\n• Menguasai JavaScript/TypeScript\n• Paham konsep RESTful API',
-      lokasi: 'Bandung',
-      sistemKerja: 'wfo',
-      durasiBulan: 6,
-      jadwal: 'Senin - Jumat (08:30 - 16:30)',
-      kuota: 4,
-      batasPendaftaran: DateTime.now().add(const Duration(days: 25)),
-      status: 'aktif',
-      namaPerusahaan: 'PT Solusi Data Dinamis',
-      alamatPerusahaan: 'Dago, Coblong, Kota Bandung',
-      createdAt: DateTime.now().subtract(const Duration(days: 7)),
-    ),
-  ];
+  // In-memory static storage (kosong di awal; hanya berisi lowongan yang dibuat perusahaan)
+  static final List<VacancyModel> _mockVacancies = [];
 
   // Mengambil daftar lowongan dengan filter & pencarian (timeout 2 detik jika network offline/gagal)
   Future<List<VacancyModel>> getVacancies({
@@ -115,10 +57,9 @@ class VacancyService {
     } catch (e) {
       debugPrint('getVacancyById notice: $e');
     }
-    return _mockVacancies.firstWhere(
-      (element) => element.id == id,
-      orElse: () => _mockVacancies.first,
-    );
+    final match = _mockVacancies.where((element) => element.id == id);
+    if (match.isNotEmpty) return match.first;
+    return null;
   }
 
   // Mengambil lowongan milik perusahaan tertentu

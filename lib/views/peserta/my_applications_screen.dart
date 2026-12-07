@@ -304,52 +304,108 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(color: AppTheme.success.withValues(alpha: 0.35)),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.success.withValues(alpha: 0.2),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(LucideIcons.sparkles, color: AppTheme.success, size: 20),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
+                                  child: isMobile
+                                      ? Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              'Selamat! Anda Diterima Magang',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                                color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
+                                            Row(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.all(10),
+                                                  decoration: BoxDecoration(
+                                                    color: AppTheme.success.withValues(alpha: 0.2),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: const Icon(LucideIcons.sparkles, color: AppTheme.success, size: 20),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        'Selamat! Anda Diterima Magang',
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight: FontWeight.w700,
+                                                          color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        'Segera mulai pencatatan aktivitas kerja harian pada menu Logbook.',
+                                                        style: TextStyle(
+                                                          fontSize: 12.5,
+                                                          color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton.icon(
+                                                onPressed: () => context.go('/peserta/kegiatan'),
+                                                icon: const Icon(LucideIcons.bookOpen, size: 15),
+                                                label: const Text('Buka Logbook'),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppTheme.success,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                                ),
                                               ),
                                             ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              'Segera mulai pencatatan aktivitas kerja harian pada menu Logbook.',
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D),
+                                          ],
+                                        )
+                                      : Row(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(10),
+                                              decoration: BoxDecoration(
+                                                color: AppTheme.success.withValues(alpha: 0.2),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(LucideIcons.sparkles, color: AppTheme.success, size: 20),
+                                            ),
+                                            const SizedBox(width: 14),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'Selamat! Anda Diterima Magang',
+                                                    style: TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    'Segera mulai pencatatan aktivitas kerja harian pada menu Logbook.',
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            ElevatedButton.icon(
+                                              onPressed: () => context.go('/peserta/kegiatan'),
+                                              icon: const Icon(LucideIcons.bookOpen, size: 15),
+                                              label: const Text('Buka Logbook'),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppTheme.success,
+                                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                               ),
                                             ),
                                           ],
                                         ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      ElevatedButton.icon(
-                                        onPressed: () => context.go('/peserta/kegiatan'),
-                                        icon: const Icon(LucideIcons.bookOpen, size: 15),
-                                        label: const Text('Buka Logbook'),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: AppTheme.success,
-                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                                 const SizedBox(height: 14),
                               ],
@@ -413,17 +469,23 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Icon(LucideIcons.clock, size: 13, color: AppTheme.lightText(context)),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Diajukan pada: ${DateFormat('dd MMMM yyyy, HH:mm').format(app.tanggalDaftar)} WIB',
-                                        style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
-                                      ),
-                                    ],
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Icon(LucideIcons.clock, size: 13, color: AppTheme.lightText(context)),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'Diajukan pada: ${DateFormat('dd MMMM yyyy, HH:mm').format(app.tanggalDaftar)} WIB',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  if (vac?.sistemKerja != null)
+                                  if (vac?.sistemKerja != null) ...[
+                                    const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
@@ -436,6 +498,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.mutedText(context)),
                                       ),
                                     ),
+                                  ],
                                 ],
                               ),
                             ],
@@ -518,6 +581,20 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
       );
     }
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _pipelineStep(context, '1. Berkas Diajukan', currentStepIndex >= 0, currentStepIndex == 0),
+          _verticalPipelineDivider(context, currentStepIndex >= 1),
+          _pipelineStep(context, '2. Ditinjau HRD', currentStepIndex >= 1, currentStepIndex == 1),
+          _verticalPipelineDivider(context, currentStepIndex >= 2),
+          _pipelineStep(context, '3. Diterima Magang', currentStepIndex >= 2, currentStepIndex == 2),
+        ],
+      );
+    }
+
     return Row(
       children: [
         _pipelineStep(context, '1. Berkas Diajukan', currentStepIndex >= 0, currentStepIndex == 0),
@@ -526,6 +603,18 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
         _pipelineDivider(context, currentStepIndex >= 2),
         _pipelineStep(context, '3. Diterima Magang', currentStepIndex >= 2, currentStepIndex == 2),
       ],
+    );
+  }
+
+  Widget _verticalPipelineDivider(BuildContext context, bool isDone) {
+    return Container(
+      margin: const EdgeInsets.only(left: 10, top: 4, bottom: 4),
+      width: 2,
+      height: 14,
+      decoration: BoxDecoration(
+        color: isDone ? AppTheme.success : AppTheme.border(context),
+        borderRadius: BorderRadius.circular(2),
+      ),
     );
   }
 

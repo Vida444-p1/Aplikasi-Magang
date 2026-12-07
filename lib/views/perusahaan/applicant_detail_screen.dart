@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/storage_helper.dart';
 import '../../models/ai_match_result.dart';
 import '../../providers/application_provider.dart';
 import '../../providers/ai_matcher_provider.dart';
@@ -40,6 +41,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
 
     if (success) {
       // Invalidate semua provider pelamar & pendaftaran agar UI langsung ter-refresh
+      ref.invalidate(allApplicantsProvider);
       ref.invalidate(applicantsByVacancyProvider);
       ref.invalidate(myApplicationsProvider);
       ref.invalidate(applicationDetailProvider(widget.applicantId));
@@ -105,7 +107,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
 
                 // Card Profile Pelamar
                 Container(
-                  padding: const EdgeInsets.all(28),
+                  padding: EdgeInsets.all(MediaQuery.of(context).size.width < 650 ? 18 : 28),
                   decoration: BoxDecoration(
                     color: AppTheme.surface(context),
                     borderRadius: BorderRadius.circular(20),
@@ -173,11 +175,29 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      _documentItem(context, LucideIcons.fileText, 'Curriculum Vitae (CV Pelamar)', app?.cvUrl.split('/').last ?? 'cv-vidar.pdf', app?.cvUrl ?? ''),
+                      _documentItem(
+                        context,
+                        LucideIcons.fileText,
+                        'Curriculum Vitae (CV Pelamar)',
+                        _displayDocName(app?.cvUrl),
+                        app?.cvUrl ?? '',
+                      ),
                       const SizedBox(height: 10),
-                      _documentItem(context, LucideIcons.mail, 'Surat Pengantar Magang Kampus', app?.suratPengantarUrl?.split('/').last ?? 'surat-kampus.pdf', app?.suratPengantarUrl ?? ''),
+                      _documentItem(
+                        context,
+                        LucideIcons.mail,
+                        'Surat Pengantar Magang Kampus',
+                        _displayDocName(app?.suratPengantarUrl),
+                        app?.suratPengantarUrl ?? '',
+                      ),
                       const SizedBox(height: 10),
-                      _documentItem(context, LucideIcons.globe, 'Portofolio Online & Proyek GitHub', app?.portofolioUrl ?? 'github.com/vidar', app?.portofolioUrl ?? ''),
+                      _documentItem(
+                        context,
+                        LucideIcons.globe,
+                        'Portofolio Online & Proyek GitHub',
+                        _displayDocName(app?.portofolioUrl, isUrl: true),
+                        app?.portofolioUrl ?? '',
+                      ),
                     ],
                   ),
                 ),
@@ -189,7 +209,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
 
                 // Decision Form Card
                 Container(
-                  padding: const EdgeInsets.all(28),
+                  padding: EdgeInsets.all(MediaQuery.of(context).size.width < 650 ? 18 : 28),
                   decoration: BoxDecoration(
                     color: AppTheme.surface(context),
                     borderRadius: BorderRadius.circular(20),
@@ -200,6 +220,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
                             padding: const EdgeInsets.all(8),
@@ -210,18 +231,25 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                             child: const Icon(LucideIcons.scale, size: 18, color: AppTheme.primary),
                           ),
                           const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Keputusan Seleksi Calon Magang',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
-                              ),
-                              Text(
-                                'Perubahan status akan diproses oleh Supabase Edge Function dan diteruskan via notifikasi.',
-                                style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
-                              ),
-                            ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Keputusan Seleksi Calon Magang',
+                                  style: TextStyle(
+                                    fontSize: MediaQuery.of(context).size.width < 650 ? 15.5 : 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.text(context),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Perubahan status akan diproses dan diteruskan via notifikasi ke pelamar.',
+                                  style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context), height: 1.4),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -250,7 +278,9 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
                       const SizedBox(height: 24),
 
                       CustomButton(
-                        text: 'Simpan Keputusan & Kirim Notifikasi',
+                        text: MediaQuery.of(context).size.width < 650
+                            ? 'Simpan & Kirim Notifikasi'
+                            : 'Simpan Keputusan & Kirim Notifikasi',
                         isLoading: _isLoading,
                         icon: LucideIcons.send,
                         width: double.infinity,
@@ -588,9 +618,18 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
     );
   }
 
+  String _displayDocName(String? rawUrl, {bool isUrl = false}) {
+    final trimmed = rawUrl?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Belum dilampirkan';
+    if (isUrl) return trimmed;
+    final segments = trimmed.split('/').where((s) => s.isNotEmpty).toList();
+    return segments.isNotEmpty ? segments.last : trimmed;
+  }
+
   Widget _documentItem(BuildContext context, IconData icon, String title, String filename, String url) {
+    final hasDoc = url.trim().isNotEmpty;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppTheme.surfaceElevated(context),
         borderRadius: BorderRadius.circular(12),
@@ -606,23 +645,55 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
             ),
             child: Icon(icon, size: 18, color: AppTheme.primary),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.text(context))),
                 const SizedBox(height: 2),
-                Text(filename, style: TextStyle(color: AppTheme.mutedText(context), fontSize: 11.5)),
+                Text(
+                  filename,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: hasDoc ? AppTheme.mutedText(context) : AppTheme.lightText(context),
+                    fontSize: 11.5,
+                  ),
+                ),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           OutlinedButton.icon(
-            onPressed: () {},
+            onPressed: hasDoc
+                ? () async {
+                    try {
+                      final opened = await StorageHelper.openDocumentOrUrl(url);
+                      if (!opened && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Tidak dapat membuka "$url". Pastikan link valid atau aplikasi pembuka tersedia.'),
+                            backgroundColor: AppTheme.warning,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Gagal membuka dokumen: $e'),
+                            backgroundColor: AppTheme.danger,
+                          ),
+                        );
+                      }
+                    }
+                  }
+                : null,
             icon: const Icon(LucideIcons.externalLink, size: 13),
-            label: const Text('Buka', style: TextStyle(fontSize: 12)),
+            label: Text(hasDoc ? 'Buka' : 'Kosong', style: const TextStyle(fontSize: 12)),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             ),
           ),
         ],

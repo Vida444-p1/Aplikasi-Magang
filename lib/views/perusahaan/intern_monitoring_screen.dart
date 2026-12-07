@@ -39,6 +39,42 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
     );
   }
 
+  Widget _buildEvaluationSlider({
+    required BuildContext context,
+    required String label,
+    required double value,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.text(context)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${value.toInt()} / 100',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.primary),
+            ),
+          ],
+        ),
+        Slider(
+          value: value,
+          min: 50,
+          max: 100,
+          divisions: 50,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+
   void _openEvaluationDialog() {
     double disiplin = 90;
     double teknis = 92;
@@ -51,16 +87,18 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
+          final isMobileDialog = MediaQuery.of(ctx).size.width < 600;
           final nilaiAkhir = (disiplin * 0.3 + teknis * 0.4 + softSkill * 0.3).round();
           final predikat = nilaiAkhir >= 85
               ? 'Sangat Memuaskan (A)'
               : (nilaiAkhir >= 75 ? 'Memuaskan (B+)' : 'Cukup (B)');
 
           return Dialog(
+            insetPadding: EdgeInsets.symmetric(horizontal: isMobileDialog ? 16 : 40, vertical: 24),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Container(
               width: 560,
-              padding: const EdgeInsets.all(28),
+              padding: EdgeInsets.all(isMobileDialog ? 18 : 28),
               decoration: BoxDecoration(
                 color: AppTheme.surface(context),
                 borderRadius: BorderRadius.circular(20),
@@ -71,44 +109,53 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(10),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(LucideIcons.award, color: Colors.amber, size: 22),
                               ),
-                              child: const Icon(LucideIcons.award, color: Colors.amber, size: 22),
-                            ),
-                            const SizedBox(width: 12),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Evaluasi & Sertifikat Magang',
-                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Evaluasi & Sertifikat Magang',
+                                      style: TextStyle(fontSize: isMobileDialog ? 15.5 : 17, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Peserta: Vida Rizki Prasetyo (NIM: 25523013)',
+                                      style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  'Peserta: Vida Rizki Prasetyo (NIM: 25523013)',
-                                  style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
-                                ),
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
                         IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                           onPressed: () => Navigator.pop(ctx),
                           icon: Icon(LucideIcons.x, size: 18, color: AppTheme.mutedText(context)),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
 
                     // Rangkuman Nilai Akhir Card
                     Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -120,8 +167,11 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 10,
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,53 +197,26 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                     ),
                     const SizedBox(height: 18),
 
-                    // Slider 1: Kedisiplinan
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('1. Kedisiplinan & Presensi (30%)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.text(context))),
-                        Text('${disiplin.toInt()} / 100', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primary)),
-                      ],
-                    ),
-                    Slider(
+                    _buildEvaluationSlider(
+                      context: context,
+                      label: '1. Kedisiplinan & Presensi (30%)',
                       value: disiplin,
-                      min: 50,
-                      max: 100,
-                      divisions: 50,
                       onChanged: (val) => setDialogState(() => disiplin = val),
                     ),
                     const SizedBox(height: 8),
 
-                    // Slider 2: Teknis
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('2. Keterampilan Teknis (Hard Skill) (40%)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.text(context))),
-                        Text('${teknis.toInt()} / 100', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primary)),
-                      ],
-                    ),
-                    Slider(
+                    _buildEvaluationSlider(
+                      context: context,
+                      label: '2. Keterampilan Teknis (Hard Skill) (40%)',
                       value: teknis,
-                      min: 50,
-                      max: 100,
-                      divisions: 50,
                       onChanged: (val) => setDialogState(() => teknis = val),
                     ),
                     const SizedBox(height: 8),
 
-                    // Slider 3: Soft Skill
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('3. Komunikasi & Kerjasama (Soft Skill) (30%)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.text(context))),
-                        Text('${softSkill.toInt()} / 100', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primary)),
-                      ],
-                    ),
-                    Slider(
+                    _buildEvaluationSlider(
+                      context: context,
+                      label: '3. Komunikasi & Kerjasama (Soft Skill) (30%)',
                       value: softSkill,
-                      min: 50,
-                      max: 100,
-                      divisions: 50,
                       onChanged: (val) => setDialogState(() => softSkill = val),
                     ),
                     const SizedBox(height: 14),
@@ -207,7 +230,7 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                         hintText: 'Tuliskan catatan apresiasi, saran pengembangan...',
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 22),
 
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -217,32 +240,38 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                           child: const Text('Tutup'),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          onPressed: () async {
-                            Navigator.pop(ctx);
-                            await PdfExportHelper.exportCertificatePdf(
-                              namaMahasiswa: 'Vida Rizki Prasetyo',
-                              namaPerusahaan: 'PT Teknologi Nusantara Digital',
-                              posisiMagang: 'Flutter & Mobile Developer Intern',
-                              durasiBulan: '6',
-                              nilaiAkhir: nilaiAkhir.toString(),
-                              predikat: predikat,
-                              tanggalSelesai: DateFormat('dd MMMM yyyy').format(DateTime.now()),
-                            );
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Sertifikat Magang Digital berhasil diterbitkan!'),
-                                  backgroundColor: AppTheme.success,
-                                ),
+                        Flexible(
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(this.context);
+                              Navigator.pop(ctx);
+                              await PdfExportHelper.exportCertificatePdf(
+                                namaMahasiswa: 'Vida Rizki Prasetyo',
+                                namaPerusahaan: 'PT Teknologi Nusantara Digital',
+                                posisiMagang: 'Flutter & Mobile Developer Intern',
+                                durasiBulan: '6',
+                                nilaiAkhir: nilaiAkhir.toString(),
+                                predikat: predikat,
+                                tanggalSelesai: DateFormat('dd MMMM yyyy').format(DateTime.now()),
                               );
-                            }
-                          },
-                          icon: const Icon(LucideIcons.award, size: 16),
-                          label: const Text('Simpan & Cetak Sertifikat (PDF)'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primary,
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Sertifikat Magang Digital berhasil diterbitkan!'),
+                                    backgroundColor: AppTheme.success,
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(LucideIcons.award, size: 16),
+                            label: Text(
+                              isMobileDialog ? 'Simpan & Cetak PDF' : 'Simpan & Cetak Sertifikat (PDF)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primary,
+                              padding: EdgeInsets.symmetric(horizontal: isMobileDialog ? 14 : 18, vertical: 12),
+                            ),
                           ),
                         ),
                       ],
@@ -262,45 +291,52 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
 
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Container(
-          width: 500,
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            color: AppTheme.surface(context),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      builder: (ctx) {
+        final isMobileDialog = MediaQuery.of(ctx).size.width < 600;
+        return Dialog(
+          insetPadding: EdgeInsets.symmetric(horizontal: isMobileDialog ? 16 : 40, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Container(
+            width: 500,
+            padding: EdgeInsets.all(isMobileDialog ? 18 : 28),
+            decoration: BoxDecoration(
+              color: AppTheme.surface(context),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryLight.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(LucideIcons.messageSquare, color: AppTheme.primary, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Berikan Catatan & Evaluasi',
-                        style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(LucideIcons.messageSquare, color: AppTheme.primary, size: 20),
                       ),
-                      Text(
-                        'Catatan akan langsung terlihat oleh mahasiswa di logbook mereka',
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Berikan Catatan & Evaluasi',
+                              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: AppTheme.text(context)),
+                            ),
+                            Text(
+                              'Catatan akan langsung terlihat oleh mahasiswa di logbook mereka',
+                              style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ],
-              ),
               const SizedBox(height: 18),
               Divider(color: AppTheme.borderSubtleColor(context), height: 1),
               const SizedBox(height: 16),
@@ -348,11 +384,14 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
                     onPressed: () async {
                       final newNote = feedbackCtrl.text.trim();
                       if (newNote.isNotEmpty) {
+                        final messenger = ScaffoldMessenger.of(context);
                         await ref.read(activityServiceProvider).addPembimbingFeedback(act.id, newNote);
                         ref.invalidate(allActivitiesProvider);
-                        if (mounted) {
+                        if (ctx.mounted) {
                           Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
+                        }
+                        if (mounted) {
+                          messenger.showSnackBar(
                             const SnackBar(
                               content: Text('Catatan pembimbing berhasil disimpan!'),
                               backgroundColor: AppTheme.success,
@@ -368,8 +407,10 @@ class _InternMonitoringScreenState extends ConsumerState<InternMonitoringScreen>
               ),
             ],
           ),
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 

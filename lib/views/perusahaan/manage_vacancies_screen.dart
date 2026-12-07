@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/vacancy_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/vacancy_provider.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../../widgets/status_badge.dart';
@@ -15,6 +16,8 @@ class ManageVacanciesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vacanciesAsync = ref.watch(vacancyListProvider);
+    final authState = ref.watch(authProvider);
+    final currentPerusahaanId = authState.userProfile?.perusahaanDetails?.id ?? authState.userProfile?.id ?? 'per-1';
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
@@ -259,28 +262,45 @@ class ManageVacanciesScreen extends ConsumerWidget {
                                       ElevatedButton.icon(
                                         onPressed: () => context.go('/perusahaan/pelamar'),
                                         icon: const Icon(LucideIcons.users, size: 14),
-                                        label: const Text('Lihat Pelamar (5)'),
+                                        label: const Text('Lihat Pelamar'),
                                         style: ElevatedButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                                         ),
                                       ),
-                                      OutlinedButton.icon(
-                                        onPressed: () {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(content: Text('Membuka editor lowongan...')),
-                                          );
-                                        },
-                                        icon: const Icon(LucideIcons.edit2, size: 14),
-                                        label: const Text('Edit'),
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                      if (v.perusahaanId == currentPerusahaanId) ...[
+                                        OutlinedButton.icon(
+                                          onPressed: () => context.go('/perusahaan/lowongan/edit/${v.id}', extra: v),
+                                          icon: const Icon(LucideIcons.edit2, size: 14),
+                                          label: const Text('Edit'),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                          ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(LucideIcons.trash2, size: 16, color: AppTheme.danger),
-                                        tooltip: 'Kelola / Hapus Lowongan',
-                                        onPressed: () => _showManageVacancyDialog(context, ref, v),
-                                      ),
+                                        IconButton(
+                                          icon: const Icon(LucideIcons.trash2, size: 16, color: AppTheme.danger),
+                                          tooltip: 'Kelola / Hapus Lowongan',
+                                          onPressed: () => _showManageVacancyDialog(context, ref, v),
+                                        ),
+                                      ] else
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.surfaceElevated(context),
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(color: AppTheme.border(context)),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(LucideIcons.lock, size: 13, color: AppTheme.mutedText(context)),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                'Milik Perusahaan Lain',
+                                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.mutedText(context)),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ],

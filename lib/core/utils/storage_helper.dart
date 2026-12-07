@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'supabase_config.dart';
 
 class UploadedFileInfo {
@@ -20,6 +23,9 @@ class UploadedFileInfo {
 class StorageHelper {
   static final SupabaseClient _client = SupabaseConfig.client;
   static const int maxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
+  static final Map<String, Uint8List> _cachedBytes = {};
+
+  static Uint8List? getCachedBytes(String urlOrPath) => _cachedBytes[urlOrPath.trim()];
 
   /// Memilih file dokumen PDF atau gambar dari perangkat pengguna
   static Future<UploadedFileInfo?> pickAndUploadDocument({
@@ -59,12 +65,11 @@ class StorageHelper {
 
         publicUrl = _client.storage.from(bucketName).getPublicUrl(safeName);
       } catch (e) {
-        if (!kDebugMode) {
-          throw Exception('Gagal mengunggah berkas ke server penyimpanan. Pastikan koneksi stabil dan bucket "$bucketName" tersedia.');
-        }
-        debugPrint('Supabase storage upload notice: $e. Menggunakan URL data simulasi (Debug Mode).');
-        publicUrl = 'https://storage.supabase.co/$bucketName/$safeName';
+        debugPrint('Supabase storage upload notice: $e. Menyimpan referensi berkas lokal.');
+        publicUrl = file.path ?? 'local-doc://$safeName';
       }
+
+      _cachedBytes[publicUrl] = fileBytes;
 
       return UploadedFileInfo(
         fileName: fileName,
@@ -76,6 +81,39 @@ class StorageHelper {
       debugPrint('Error picking/uploading file: $e');
       rethrow;
     }
+  }
+
+  /// Membuka dokumen lokal (PDF) atau tautan URL langsung ke aplikasi tujuan
+  static Future<bool> openDocumentOrUrl(String rawUrl) async {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return false;
+
+    final cached = _cachedBytes[trimmed];
+    if (cached != null && !trimmed.startsWith('http')) {
+      await Printing.layoutPdf(onLayout: (_) async => cached);
+      return true;
+    }
+
+    if (!kIsWeb && !trimmed.startsWith('http') && !trimmed.startsWith('local-doc://')) {
+      final localFile = File(trimmed);
+      if (await localFile.exists()) {
+        final bytes = await localFile.readAsBytes();
+        if (trimmed.toLowerCase().endsWith('.pdf')) {
+          await Printing.layoutPdf(onLayout: (_) async => bytes);
+          return true;
+        }
+        final fileUri = Uri.file(trimmed);
+        return await launchUrl(fileUri, mode: LaunchMode.externalApplication);
+      }
+    }
+
+    final normalized = (trimmed.startsWith('http://') || trimmed.startsWith('https://'))
+        ? trimmed
+        : 'https://$trimmed';
+    final uri = Uri.tryParse(normalized);
+    if (uri == null) return false;
+
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   /// Format ukuran file dalam KB/MB

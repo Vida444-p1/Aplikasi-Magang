@@ -9,6 +9,11 @@ final myApplicationsProvider = FutureProvider.family<List<ApplicationModel>, Str
   return service.getMyApplications(pesertaId);
 });
 
+final allApplicantsProvider = FutureProvider<List<ApplicationModel>>((ref) async {
+  final service = ref.watch(applicationServiceProvider);
+  return service.getAllApplicants();
+});
+
 final applicantsByVacancyProvider = FutureProvider.family<List<ApplicationModel>, String>((ref, lowonganId) async {
   final service = ref.watch(applicationServiceProvider);
   return service.getApplicantsByVacancyId(lowonganId);

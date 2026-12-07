@@ -140,6 +140,33 @@ class PesertaDashboardScreen extends ConsumerWidget {
                 final targetHours = summary['target_jam'] ?? 480;
                 final totalLogs = summary['total_kegiatan'] ?? 0;
 
+                final applications = applicationsAsync.value ?? [];
+                final acceptedApps = applications.where((a) => a.status.toLowerCase() == 'diterima');
+                final acceptedApp = acceptedApps.isNotEmpty ? acceptedApps.first : null;
+                final latestApp = applications.isNotEmpty ? applications.first : null;
+
+                final String statusValue;
+                final String statusSubtitle;
+                final String mitraValue;
+                final String mitraSubtitle;
+
+                if (acceptedApp != null) {
+                  statusValue = 'DITERIMA';
+                  statusSubtitle = 'Aktif Magang';
+                  mitraValue = acceptedApp.vacancy?.namaPerusahaan ?? 'Perusahaan Mitra';
+                  mitraSubtitle = acceptedApp.vacancy?.posisi ?? 'Peserta Magang';
+                } else if (latestApp != null) {
+                  statusValue = latestApp.status.toUpperCase();
+                  statusSubtitle = '${applications.length} Lamaran';
+                  mitraValue = latestApp.vacancy?.namaPerusahaan ?? 'Menunggu Review';
+                  mitraSubtitle = latestApp.vacancy?.posisi ?? 'Lamaran Terakhir';
+                } else {
+                  statusValue = 'BELUM ADA';
+                  statusSubtitle = '0 Lamaran';
+                  mitraValue = 'Belum Ada';
+                  mitraSubtitle = 'Cari Lowongan';
+                }
+
                 return Column(
                   children: [
                     LayoutBuilder(
@@ -168,17 +195,17 @@ class PesertaDashboardScreen extends ConsumerWidget {
                               icon: LucideIcons.calendarCheck,
                               color: AppTheme.success,
                             ),
-                            const StatCard(
+                            StatCard(
                               title: 'Status Penerimaan',
-                              value: 'DITERIMA',
-                              subtitle: 'Aktif Magang',
+                              value: statusValue,
+                              subtitle: statusSubtitle,
                               icon: LucideIcons.checkCircle2,
                               color: AppTheme.info,
                             ),
-                            const StatCard(
+                            StatCard(
                               title: 'Mitra Magang',
-                              value: 'PT Teknologi',
-                              subtitle: 'App Developer',
+                              value: mitraValue,
+                              subtitle: mitraSubtitle,
                               icon: LucideIcons.building,
                               color: AppTheme.accent,
                             ),

@@ -140,6 +140,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
       primaryColor: primary,
       scaffoldBackgroundColor: bgLight,
       colorScheme: ColorScheme.fromSeed(
@@ -187,7 +188,15 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: danger, width: 1),
         ),
-        hintStyle: const TextStyle(color: textLight, fontSize: 13.5),
+        hintStyle: GoogleFonts.plusJakartaSans(color: textLight, fontSize: 13.5),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 13.5),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        contentTextStyle: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -218,6 +227,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
       primaryColor: primaryLight,
       scaffoldBackgroundColor: bgDark,
       colorScheme: ColorScheme.fromSeed(
@@ -265,7 +275,15 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: dangerLight, width: 1),
         ),
-        hintStyle: const TextStyle(color: textDarkLight, fontSize: 13.5),
+        hintStyle: GoogleFonts.plusJakartaSans(color: textDarkLight, fontSize: 13.5),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 13.5),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        contentTextStyle: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w500),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

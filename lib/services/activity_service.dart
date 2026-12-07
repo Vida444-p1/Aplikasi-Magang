@@ -6,48 +6,8 @@ import '../models/activity_model.dart';
 class ActivityService {
   final SupabaseClient _client = SupabaseConfig.client;
 
-  // In-memory static storage agar logbook baru langsung tersimpan & reaktif
-  static final List<ActivityModel> _mockActivities = [
-    ActivityModel(
-      id: 'act-1',
-      pesertaId: 'pes-1',
-      lowonganId: 'vac-1',
-      tanggal: DateTime(2026, 10, 1),
-      judulKegiatan: 'Orientasi & Pengenalan Lingkungan Kerja',
-      deskripsiKegiatan: 'Mengenal tim pengembang, kultur kerja perusahaan, setup environment Flutter dan repositori proyek.',
-      durasiJam: 8.0,
-      statusKegiatan: 'selesai',
-      catatanPembimbing: 'Setup berjalan lancar. Terus pertahankan kedisiplinan.',
-      namaPeserta: 'Vida Rizki Prasetyo',
-      nimPeserta: '25523013',
-    ),
-    ActivityModel(
-      id: 'act-2',
-      pesertaId: 'pes-1',
-      lowonganId: 'vac-1',
-      tanggal: DateTime(2026, 10, 2),
-      judulKegiatan: 'Membuat Desain UI & Wireframe Modul Auth',
-      deskripsiKegiatan: 'Merancang antarmuka login, registrasi, dan pemilihan role sesuai dengan PRD v1.0.',
-      durasiJam: 8.0,
-      statusKegiatan: 'selesai',
-      catatanPembimbing: 'Desain sangat bersih dan mengikuti Material 3.',
-      namaPeserta: 'Vida Rizki Prasetyo',
-      nimPeserta: '25523013',
-    ),
-    ActivityModel(
-      id: 'act-3',
-      pesertaId: 'pes-1',
-      lowonganId: 'vac-1',
-      tanggal: DateTime(2026, 10, 3),
-      judulKegiatan: 'Implementasi Halaman Login & Integrasi Supabase',
-      deskripsiKegiatan: 'Menghubungkan klien Supabase Auth, validasi form, dan penanganan session token pengguna.',
-      durasiJam: 7.5,
-      statusKegiatan: 'berjalan',
-      catatanPembimbing: 'Pastikan validasi email dan pesan error ditampilkan dengan jelas ke pengguna.',
-      namaPeserta: 'Vida Rizki Prasetyo',
-      nimPeserta: '25523013',
-    ),
-  ];
+  // In-memory static storage (kosong di awal; terisi saat peserta mencatat logbook)
+  static final List<ActivityModel> _mockActivities = [];
 
   // Catat kegiatan baru oleh peserta
   Future<void> createActivity(ActivityModel activity) async {

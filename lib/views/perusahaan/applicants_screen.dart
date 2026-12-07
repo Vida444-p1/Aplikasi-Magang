@@ -21,7 +21,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final applicantsAsync = ref.watch(applicantsByVacancyProvider('vac-1'));
+    final applicantsAsync = ref.watch(allApplicantsProvider);
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
@@ -31,7 +31,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
         IconButton(
           icon: const Icon(LucideIcons.refreshCw, size: 18),
           tooltip: 'Segarkan Pelamar',
-          onPressed: () => ref.invalidate(applicantsByVacancyProvider('vac-1')),
+          onPressed: () => ref.invalidate(allApplicantsProvider),
         ),
       ],
       body: SingleChildScrollView(
@@ -75,7 +75,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
                   children: [
                     OutlinedButton.icon(
                       onPressed: () {
-                        final applicants = ref.read(applicantsByVacancyProvider('vac-1')).value ?? [];
+                        final applicants = ref.read(allApplicantsProvider).value ?? [];
                         if (applicants.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Belum ada data pendaftar untuk diekspor.')),

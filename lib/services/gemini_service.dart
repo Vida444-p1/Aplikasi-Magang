@@ -8,11 +8,12 @@ import '../models/activity_model.dart';
 /// untuk pembuatan draf lowongan otomatis dan ringkasan progres logbook.
 class GeminiService {
   static const String _endpoint =
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 
   String get _apiKey {
     try {
-      return dotenv.env['GEMINI_API_KEY']?.trim() ?? '';
+      final raw = dotenv.env['GEMINI_API_KEY']?.trim() ?? '';
+      return raw.replaceAll('"', '').replaceAll("'", '');
     } catch (_) {
       return '';
     }
@@ -92,7 +93,7 @@ Balas HANYA dalam format JSON valid tanpa markdown dengan 3 key berikut:
           'deskripsi': parsed['deskripsi']?.toString() ?? '',
           'tanggung_jawab': parsed['tanggung_jawab']?.toString() ?? '',
           'persyaratan': parsed['persyaratan']?.toString() ?? '',
-          'source': 'Gemini 2.5 Flash API',
+          'source': 'Gemini 3.5 Flash-Lite API',
         };
       } catch (e) {
         debugPrint('Gemini JSON parse fallback: $e');
@@ -143,7 +144,7 @@ $logLines
     if (raw != null && raw.isNotEmpty) {
       return {
         'summary': raw,
-        'source': 'Gemini 2.5 Flash API',
+        'source': 'Gemini 3.5 Flash-Lite API',
       };
     }
 

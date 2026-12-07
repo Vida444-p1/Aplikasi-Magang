@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/activity_provider.dart';
+import '../../providers/application_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/vacancy_provider.dart';
 import '../../widgets/responsive_scaffold.dart';
@@ -19,6 +21,20 @@ class PerusahaanDashboardScreen extends ConsumerWidget {
     final user = authState.userProfile;
     final companyName = user?.perusahaanDetails?.namaPerusahaan ?? user?.namaLengkap ?? 'PT Perusahaan Mitra';
     final vacanciesAsync = ref.watch(vacancyListProvider);
+    final vacancies = vacanciesAsync.value ?? [];
+    final activeVacancies = vacancies.where((v) => v.status.toLowerCase() == 'aktif').toList();
+    final totalQuota = activeVacancies.fold<int>(0, (sum, v) => sum + v.kuota);
+
+    final applicantsAsync = ref.watch(allApplicantsProvider);
+    final allApplicants = applicantsAsync.value ?? [];
+    final waitingApplicants = allApplicants.where((a) => a.status.toLowerCase() == 'menunggu').length;
+    final acceptedApplicants = allApplicants.where((a) => a.status.toLowerCase() == 'diterima').length;
+
+    final activitiesAsync = ref.watch(allActivitiesProvider);
+    final allActivities = activitiesAsync.value ?? [];
+    final pendingLogsCount = allActivities
+        .where((a) => a.catatanPembimbing == null || a.catatanPembimbing!.trim().isEmpty)
+        .length;
 
     final isMobile = MediaQuery.of(context).size.width < 700;
 
@@ -139,31 +155,31 @@ class PerusahaanDashboardScreen extends ConsumerWidget {
                   crossAxisSpacing: isPhone ? 12 : 16,
                   mainAxisSpacing: isPhone ? 12 : 16,
                   childAspectRatio: isWide ? 1.6 : (isPhone ? 1.08 : 1.4),
-                  children: const [
+                  children: [
                     StatCard(
                       title: 'Lowongan Aktif',
-                      value: '3 Posisi',
-                      subtitle: '9 Total Kuota',
+                      value: '${activeVacancies.length} Posisi',
+                      subtitle: '$totalQuota Total Kuota',
                       icon: LucideIcons.briefcase,
                       color: AppTheme.primary,
                     ),
                     StatCard(
                       title: 'Total Pelamar',
-                      value: '18 Berkas',
-                      subtitle: '5 Menunggu',
+                      value: '${allApplicants.length} Berkas',
+                      subtitle: '$waitingApplicants Menunggu',
                       icon: LucideIcons.users,
                       color: AppTheme.info,
                     ),
                     StatCard(
                       title: 'Peserta Diterima',
-                      value: '4 Orang',
+                      value: '$acceptedApplicants Orang',
                       subtitle: 'Aktif Magang',
                       icon: LucideIcons.userCheck,
                       color: AppTheme.success,
                     ),
                     StatCard(
                       title: 'Logbook Baru',
-                      value: '6 Log',
+                      value: '$pendingLogsCount Log',
                       subtitle: 'Perlu Validasi',
                       icon: LucideIcons.calendarCheck,
                       color: AppTheme.warning,
