@@ -31,9 +31,9 @@ class AppSidebar extends ConsumerWidget {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(9),
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    gradient: AppTheme.primaryGradient,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
@@ -43,7 +43,15 @@ class AppSidebar extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(LucideIcons.briefcase, color: Colors.white, size: 20),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/app_icon.png',
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -51,7 +59,7 @@ class AppSidebar extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Aplikasi Magang',
+                        'Magangin',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
