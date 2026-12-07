@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import '../../core/utils/pdf_export_helper.dart';
 import '../../models/activity_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/activity_provider.dart';
+import '../../services/gemini_service.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/custom_text_field.dart';
@@ -23,6 +25,74 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
   DateTime? _clockInTime;
   DateTime? _clockOutTime;
   String _workMode = 'WFO (Kantor)';
+  bool _isSummarizingAi = false;
+
+  Future<void> _openGeminiSummaryDialog(String namaMahasiswa, List<ActivityModel> activities) async {
+    setState(() => _isSummarizingAi = true);
+    final res = await GeminiService().summarizeLogbook(
+      namaMahasiswa: namaMahasiswa,
+      activities: activities,
+    );
+    if (!mounted) return;
+    setState(() => _isSummarizingAi = false);
+
+    final summaryText = res['summary'] ?? '';
+    final source = res['source'] ?? 'Gemini AI';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            const Icon(LucideIcons.sparkles, color: Color(0xFF2563EB), size: 20),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text('Ringkasan Logbook AI', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'Sumber: $source',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(summaryText, style: const TextStyle(fontSize: 13, height: 1.5)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: summaryText));
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Ringkasan logbook disalin ke clipboard!'), backgroundColor: AppTheme.success),
+              );
+            },
+            icon: const Icon(LucideIcons.copy, size: 14),
+            label: const Text('Salin'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
   void _openAddActivityDialog(String pesertaId) {
     final titleCtrl = TextEditingController();
     final descCtrl = TextEditingController();
@@ -284,6 +354,7 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
     final activitiesAsync = ref.watch(myActivitiesProvider(pesertaId));
     final summaryAsync = ref.watch(logbookSummaryProvider(pesertaId));
     final isDark = AppTheme.isDark(context);
+    final isMobile = MediaQuery.of(context).size.width < 700;
 
     return ResponsiveScaffold(
       title: 'Monitoring Kegiatan (Logbook)',
@@ -306,23 +377,26 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: isMobile ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Bar
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Top Bar (responsive)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.start,
+              spacing: 16,
+              runSpacing: 14,
               children: [
-                Expanded(
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 460),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Logbook & Monitoring Magang',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: isMobile ? 19 : 22,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.4,
                           color: AppTheme.text(context),
@@ -336,11 +410,29 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: [
+                    OutlinedButton.icon(
+                      onPressed: _isSummarizingAi
+                          ? null
+                          : () {
+                              final activities = ref.read(myActivitiesProvider(pesertaId)).value ?? [];
+                              final user = ref.read(authProvider).userProfile;
+                              _openGeminiSummaryDialog(
+                                user?.namaLengkap ?? 'Peserta Magang',
+                                activities,
+                              );
+                            },
+                      icon: _isSummarizingAi
+                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(LucideIcons.sparkles, size: 16, color: Color(0xFF2563EB)),
+                      label: Text(_isSummarizingAi ? 'Meringkas...' : 'Ringkas AI (Gemini)'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
                     OutlinedButton.icon(
                       onPressed: () async {
                         final activities = ref.read(myActivitiesProvider(pesertaId)).value ?? [];
@@ -374,9 +466,9 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Presensi Magang Harian Card
+            // Presensi Magang Harian Card (responsive)
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(isMobile ? 16 : 20),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -389,100 +481,117 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
               ),
-              child: Row(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 14,
+                runSpacing: 14,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: _isClockedIn ? AppTheme.success.withValues(alpha: 0.15) : AppTheme.primaryLight.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      _isClockedIn ? LucideIcons.checkCircle2 : LucideIcons.timer,
-                      color: _isClockedIn ? AppTheme.success : AppTheme.primary,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  Row(
+                    mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _isClockedIn ? AppTheme.success.withValues(alpha: 0.15) : AppTheme.primaryLight.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _isClockedIn ? LucideIcons.checkCircle2 : LucideIcons.timer,
+                          color: _isClockedIn ? AppTheme.success : AppTheme.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        flex: isMobile ? 1 : 0,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Presensi Harian Magang',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.text(context)),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: _isClockedIn ? AppTheme.success.withValues(alpha: 0.15) : AppTheme.warning.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                _isClockedIn ? 'SUDAH HADIR' : 'BELUM CLOCK-IN',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: _isClockedIn ? AppTheme.success : AppTheme.warning,
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  'Presensi Harian Magang',
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.text(context)),
                                 ),
-                              ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: _isClockedIn ? AppTheme.success.withValues(alpha: 0.15) : AppTheme.warning.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    _isClockedIn ? 'SUDAH HADIR' : 'BELUM CLOCK-IN',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _isClockedIn ? AppTheme.success : AppTheme.warning,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _isClockedIn
+                                  ? 'Masuk pukul ${DateFormat('HH:mm').format(_clockInTime!)} WIB • Mode: $_workMode'
+                                  : (_clockOutTime != null
+                                      ? 'Selesai kerja pukul ${DateFormat('HH:mm').format(_clockOutTime!)} WIB • Mode: $_workMode'
+                                      : 'Hari ini: ${DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(DateTime.now())} • Silakan lakukan presensi masuk.'),
+                              style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _isClockedIn
-                              ? 'Masuk pukul ${DateFormat('HH:mm').format(_clockInTime!)} WIB • Mode: $_workMode'
-                              : (_clockOutTime != null
-                                  ? 'Selesai kerja pukul ${DateFormat('HH:mm').format(_clockOutTime!)} WIB • Mode: $_workMode'
-                                  : 'Hari ini: ${DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(DateTime.now())} • Silakan lakukan presensi masuk.'),
-                          style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  DropdownButton<String>(
-                    value: _workMode,
-                    underline: const SizedBox(),
-                    items: const [
-                      DropdownMenuItem(value: 'WFO (Kantor)', child: Text('WFO (Kantor)')),
-                      DropdownMenuItem(value: 'WFH (Remote)', child: Text('WFH (Remote)')),
+                      ),
                     ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _workMode = val);
-                    },
                   ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        if (!_isClockedIn) {
-                          _isClockedIn = true;
-                          _clockInTime = DateTime.now();
-                        } else {
-                          _isClockedIn = false;
-                          _clockOutTime = DateTime.now();
-                        }
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(_isClockedIn
-                              ? 'Presensi Clock-in Masuk berhasil dicatat ($_workMode)!'
-                              : 'Presensi Clock-out Pulang berhasil dicatat! Terimakasih atas kinerjanya hari ini.'),
-                          backgroundColor: _isClockedIn ? AppTheme.success : AppTheme.primary,
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      DropdownButton<String>(
+                        value: _workMode,
+                        underline: const SizedBox(),
+                        items: const [
+                          DropdownMenuItem(value: 'WFO (Kantor)', child: Text('WFO (Kantor)')),
+                          DropdownMenuItem(value: 'WFH (Remote)', child: Text('WFH (Remote)')),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) setState(() => _workMode = val);
+                        },
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            if (!_isClockedIn) {
+                              _isClockedIn = true;
+                              _clockInTime = DateTime.now();
+                            } else {
+                              _isClockedIn = false;
+                              _clockOutTime = DateTime.now();
+                            }
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(_isClockedIn
+                                  ? 'Presensi Clock-in Masuk berhasil dicatat ($_workMode)!'
+                                  : 'Presensi Clock-out Pulang berhasil dicatat! Terimakasih atas kinerjanya hari ini.'),
+                              backgroundColor: _isClockedIn ? AppTheme.success : AppTheme.primary,
+                            ),
+                          );
+                        },
+                        icon: Icon(_isClockedIn ? LucideIcons.logOut : LucideIcons.logIn, size: 15),
+                        label: Text(_isClockedIn ? 'Clock Out' : 'Clock In Masuk'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _isClockedIn ? Colors.orange.shade800 : AppTheme.primary,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         ),
-                      );
-                    },
-                    icon: Icon(_isClockedIn ? LucideIcons.logOut : LucideIcons.logIn, size: 15),
-                    label: Text(_isClockedIn ? 'Clock Out' : 'Clock In Masuk'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _isClockedIn ? Colors.orange.shade800 : AppTheme.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -501,14 +610,103 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
                 final verified = summary['kegiatan_selesai'] ?? 14;
 
                 return Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(isMobile ? 16 : 20),
                   decoration: BoxDecoration(
                     color: AppTheme.surface(context),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppTheme.border(context)),
                     boxShadow: AppTheme.getCardShadow(context),
                   ),
-                  child: Row(
+                  child: isMobile
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(LucideIcons.clock, color: AppTheme.primary, size: 22),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Wrap(
+                                        spacing: 6,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          Text(
+                                            '${totalJam.toStringAsFixed(0)} Jam',
+                                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.text(context)),
+                                          ),
+                                          Text(
+                                            '/ ${targetJam.toInt()} Jam Target',
+                                            style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: LinearProgressIndicator(
+                                          value: progress,
+                                          minHeight: 6,
+                                          backgroundColor: AppTheme.surfaceElevated(context),
+                                          color: AppTheme.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Divider(color: AppTheme.borderSubtleColor(context), height: 1),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '$totalKegiatan Entri',
+                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.text(context)),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text('Total Aktivitas', style: TextStyle(fontSize: 11.5, color: AppTheme.mutedText(context))),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Row(
+                                        children: [
+                                          Text(
+                                            'Disetujui',
+                                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppTheme.success),
+                                          ),
+                                          SizedBox(width: 4),
+                                          Icon(LucideIcons.checkCheck, size: 15, color: AppTheme.success),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text('Feedback: $verified', style: TextStyle(fontSize: 11.5, color: AppTheme.mutedText(context))),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        )
+                      : Row(
                     children: [
                       // Total hours with circular indicator
                       Expanded(
@@ -672,14 +870,14 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
                         boxShadow: AppTheme.getCardShadow(context),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(22),
+                        padding: EdgeInsets.all(isMobile ? 16 : 22),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Date badge column
                             Container(
-                              width: 60,
-                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              width: isMobile ? 48 : 60,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               decoration: BoxDecoration(
                                 color: AppTheme.surfaceElevated(context),
                                 borderRadius: BorderRadius.circular(12),

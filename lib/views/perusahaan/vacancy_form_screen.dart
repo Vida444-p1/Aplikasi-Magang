@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/vacancy_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/vacancy_provider.dart';
+import '../../services/gemini_service.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
@@ -30,6 +31,43 @@ class _VacancyFormScreenState extends ConsumerState<VacancyFormScreen> {
   String _sistemKerja = 'hybrid';
   DateTime _batasPendaftaran = DateTime.now().add(const Duration(days: 30));
   bool _isLoading = false;
+  bool _isGeneratingAi = false;
+
+  Future<void> _generateDraftWithGemini() async {
+    final posisi = _posisiCtrl.text.trim();
+    if (posisi.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Isi "Posisi Magang" terlebih dahulu agar Gemini AI bisa membuatkan drafnya.'),
+          backgroundColor: AppTheme.warning,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isGeneratingAi = true);
+    final res = await GeminiService().generateVacancyDraft(
+      posisi: posisi,
+      bidang: _bidangCtrl.text.trim().isNotEmpty ? _bidangCtrl.text.trim() : 'Teknologi Informasi',
+      sistemKerja: _sistemKerja,
+      durasiBulan: int.tryParse(_durasiCtrl.text) ?? 3,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _deskripsiCtrl.text = res['deskripsi'] ?? '';
+      _tanggungJawabCtrl.text = res['tanggung_jawab'] ?? '';
+      _persyaratanCtrl.text = res['persyaratan'] ?? '';
+      _isGeneratingAi = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Draf lowongan berhasil dibuat (${res['source']})!'),
+        backgroundColor: AppTheme.success,
+      ),
+    );
+  }
 
   void _saveVacancy() async {
     if (_posisiCtrl.text.trim().isEmpty) {
@@ -297,6 +335,49 @@ class _VacancyFormScreenState extends ConsumerState<VacancyFormScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Tombol Gemini AI Auto-Draft
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.25)),
+                        ),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 10,
+                          children: [
+                            const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(LucideIcons.sparkles, size: 16, color: Color(0xFF2563EB)),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Asisten Gemini AI',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                                ),
+                              ],
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: _isGeneratingAi ? null : _generateDraftWithGemini,
+                              icon: _isGeneratingAi
+                                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                  : const Icon(LucideIcons.wandSparkles, size: 15),
+                              label: Text(_isGeneratingAi ? 'Menyusun Draf...' : 'Buat Draf Otomatis'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF2563EB),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 16),
 
