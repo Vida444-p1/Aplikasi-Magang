@@ -49,7 +49,7 @@ class VacancyService {
           .select('*, perusahaan:perusahaan_id(nama_perusahaan, alamat)')
           .eq('id', id)
           .maybeSingle()
-          .timeout(const Duration(seconds: 2));
+          .timeout(const Duration(seconds: 6));
 
       if (res != null) {
         return VacancyModel.fromJson(res);

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
@@ -138,17 +139,26 @@ class MLService {
       debugPrint('ML Service Logistic Reg Error: $e');
     }
 
-    // Fallback Sigmoid
-    final score = ((ipk - 3.1) * 2.2) + ((kesesuaianJurusan ? 0.5 : -0.5) * 1.8) + ((matchingSkillsCount - 3.5) * 0.45) + ((skorPortofolio - 65) * 0.05);
-    final prob = 1 / (1 + (2.71828 * -score));
+    // Fallback Sigmoid: P = 1 / (1 + e^(-z))
+    final score = ((ipk - 3.1) * 2.2) +
+        ((kesesuaianJurusan ? 0.5 : -0.5) * 1.8) +
+        ((matchingSkillsCount - 3.5) * 0.45) +
+        ((skorPortofolio - 65) * 0.05) +
+        ((pengalamanOrganisasi - 2) * 0.15);
+    final prob = 1 / (1 + math.exp(-score));
     final percentage = (prob.clamp(0.05, 0.99) * 100).roundToDouble();
+    final isAccepted = percentage >= 50;
     return {
       'algorithm': 'Logistic Regression (Local Fallback)',
-      'status': percentage >= 50 ? 'Diterima' : 'Ditolak',
+      'status': isAccepted ? 'Diterima' : 'Ditolak',
       'probability': prob.clamp(0.0, 1.0),
       'percentage': percentage,
-      'recommendation': ['Pastikan portofolio proyek dan sertifikat keahlian terus diperbarui.'],
-      'is_accepted': percentage >= 50,
+      'recommendation': [
+        isAccepted
+            ? 'Profil Anda sangat kompetitif! Pertahankan kualitas portofolio dan persiapan wawancara.'
+            : 'Tingkatkan kecocokan keahlian, lengkapi portofolio proyek, dan perbarui sertifikat pendukung.',
+      ],
+      'is_accepted': isAccepted,
     };
   }
 

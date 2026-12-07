@@ -32,18 +32,17 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
 
   Future<void> _pickCv() async {
     setState(() => _isUploadingCv = true);
-    final file = await StorageHelper.pickAndUploadDocument(
-      bucketName: 'documents',
-      allowedExtensions: ['pdf', 'doc', 'docx'],
-    );
-    setState(() => _isUploadingCv = false);
+    try {
+      final file = await StorageHelper.pickAndUploadDocument(
+        bucketName: 'documents',
+        allowedExtensions: ['pdf', 'doc', 'docx'],
+      );
 
-    if (file != null) {
-      setState(() {
-        _cvController.text = file.url;
-        _cvFileName = '${file.fileName} (${StorageHelper.formatBytes(file.fileSize)})';
-      });
-      if (mounted) {
+      if (file != null && mounted) {
+        setState(() {
+          _cvController.text = file.url;
+          _cvFileName = '${file.fileName} (${StorageHelper.formatBytes(file.fileSize)})';
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('File "${file.fileName}" siap dilampirkan!'),
@@ -51,23 +50,33 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
           ),
         );
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memilih/mengunggah CV: $e'),
+            backgroundColor: AppTheme.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingCv = false);
     }
   }
 
   Future<void> _pickSurat() async {
     setState(() => _isUploadingSurat = true);
-    final file = await StorageHelper.pickAndUploadDocument(
-      bucketName: 'documents',
-      allowedExtensions: ['pdf', 'doc', 'docx'],
-    );
-    setState(() => _isUploadingSurat = false);
+    try {
+      final file = await StorageHelper.pickAndUploadDocument(
+        bucketName: 'documents',
+        allowedExtensions: ['pdf', 'doc', 'docx'],
+      );
 
-    if (file != null) {
-      setState(() {
-        _suratController.text = file.url;
-        _suratFileName = '${file.fileName} (${StorageHelper.formatBytes(file.fileSize)})';
-      });
-      if (mounted) {
+      if (file != null && mounted) {
+        setState(() {
+          _suratController.text = file.url;
+          _suratFileName = '${file.fileName} (${StorageHelper.formatBytes(file.fileSize)})';
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Surat pengantar "${file.fileName}" siap dilampirkan!'),
@@ -75,6 +84,17 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
           ),
         );
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memilih/mengunggah surat: $e'),
+            backgroundColor: AppTheme.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingSurat = false);
     }
   }
 

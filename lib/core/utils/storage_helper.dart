@@ -61,12 +61,12 @@ class StorageHelper {
         await _client.storage
             .from(bucketName)
             .uploadBinary(safeName, fileBytes, fileOptions: const FileOptions(upsert: true))
-            .timeout(const Duration(seconds: 6));
+            .timeout(const Duration(seconds: 4));
 
         publicUrl = _client.storage.from(bucketName).getPublicUrl(safeName);
       } catch (e) {
         debugPrint('Supabase storage upload notice: $e. Menyimpan referensi berkas lokal.');
-        publicUrl = file.path ?? 'local-doc://$safeName';
+        publicUrl = kIsWeb ? 'local-doc://$safeName' : (file.path ?? 'local-doc://$safeName');
       }
 
       _cachedBytes[publicUrl] = fileBytes;

@@ -20,8 +20,9 @@ final aiMatchResultsProvider = FutureProvider.family<List<AIMatchResult>, String
   final applicants = await appService.getApplicantsByVacancyId(lowonganId);
   if (applicants.isEmpty) return [];
 
-  // 2. Ambil data lowongan
-  final vacancy = await vacService.getVacancyById(lowonganId);
+  // 2. Ambil data lowongan (dengan fallback dari relasi vacancy pada pelamar)
+  final vacancy = await vacService.getVacancyById(lowonganId) ??
+      applicants.first.vacancy;
   if (vacancy == null) return [];
 
   // 3. Jalankan evaluasi batch otomatis
@@ -34,7 +35,24 @@ final aiMatchResultsProvider = FutureProvider.family<List<AIMatchResult>, String
 /// Provider untuk evaluasi AI satu pelamar spesifik (digunakan di halaman detail).
 /// Parameter: Record (applicantId, lowonganId)
 final singleAIMatchProvider = FutureProvider.family<AIMatchResult?, ({String applicantId, String lowonganId})>((ref, params) async {
+  final matcherService = ref.watch(aiMatcherServiceProvider);
+  final appService = ApplicationService();
+  final vacService = VacancyService();
+
+  // 1. Coba ambil langsung dari hasil batch lowongan
   final results = await ref.watch(aiMatchResultsProvider(params.lowonganId).future);
   final match = results.where((r) => r.applicantId == params.applicantId);
-  return match.isNotEmpty ? match.first : null;
+  if (match.isNotEmpty) return match.first;
+
+  // 2. Fallback langsung evaluasi satu pelamar dari detail pendaftaran
+  final app = await appService.getApplicationById(params.applicantId);
+  if (app == null) return null;
+
+  final vacancy = app.vacancy ?? await vacService.getVacancyById(app.lowonganId);
+  if (vacancy == null) return null;
+
+  return matcherService.evaluateApplicant(
+    application: app,
+    vacancy: vacancy,
+  );
 });

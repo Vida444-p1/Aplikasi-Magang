@@ -113,7 +113,7 @@ class ApplicationService {
           .select('*, lowongan(*, perusahaan:perusahaan_id(nama_perusahaan, alamat)), peserta:peserta_id(*, profiles(nama_lengkap, email, nomor_telepon))')
           .eq('lowongan_id', lowonganId)
           .order('tanggal_daftar', ascending: false)
-          .timeout(const Duration(seconds: 2));
+          .timeout(const Duration(seconds: 6));
 
       final list = (res as List).map((e) => ApplicationModel.fromJson(e)).toList();
       if (list.isNotEmpty) return list;
