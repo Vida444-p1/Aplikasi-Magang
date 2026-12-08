@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/pdf_export_helper.dart';
+import '../../core/utils/time_helper.dart';
 import '../../models/activity_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/activity_provider.dart';
@@ -537,10 +538,10 @@ class _LogbookScreenState extends ConsumerState<LogbookScreen> {
                             const SizedBox(height: 4),
                             Text(
                               _isClockedIn
-                                  ? 'Masuk pukul ${DateFormat('HH:mm').format(_clockInTime!)} WIB • Mode: $_workMode'
+                                  ? 'Masuk pukul ${TimeHelper.formatTime(_clockInTime!)} • Mode: $_workMode'
                                   : (_clockOutTime != null
-                                      ? 'Selesai kerja pukul ${DateFormat('HH:mm').format(_clockOutTime!)} WIB • Mode: $_workMode'
-                                      : 'Hari ini: ${DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(DateTime.now())} • Silakan lakukan presensi masuk.'),
+                                      ? 'Selesai kerja pukul ${TimeHelper.formatTime(_clockOutTime!)} • Mode: $_workMode'
+                                      : 'Hari ini: ${TimeHelper.formatFullDate(DateTime.now())} • Silakan lakukan presensi masuk.'),
                               style: TextStyle(fontSize: 12.5, color: AppTheme.mutedText(context)),
                             ),
                           ],

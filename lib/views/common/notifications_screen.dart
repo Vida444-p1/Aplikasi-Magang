@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/time_helper.dart';
 import '../../models/notification_model.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/responsive_scaffold.dart';
@@ -189,7 +189,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                           ),
                                         ),
                                         Text(
-                                          DateFormat('dd MMM, HH:mm').format(notif.createdAt),
+                                          TimeHelper.formatShortDateTime(notif.createdAt),
                                           style: const TextStyle(fontSize: 11.5, color: AppTheme.textLight),
                                         ),
                                       ],

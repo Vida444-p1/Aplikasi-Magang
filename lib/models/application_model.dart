@@ -53,7 +53,7 @@ class ApplicationModel {
       id: json['id'] as String,
       lowonganId: json['lowongan_id'] as String,
       pesertaId: json['peserta_id'] as String,
-      tanggalDaftar: DateTime.tryParse(json['tanggal_daftar'].toString()) ?? DateTime.now(),
+      tanggalDaftar: (DateTime.tryParse(json['tanggal_daftar'].toString()) ?? DateTime.now()).toLocal(),
       cvUrl: json['cv_url'] as String? ?? '',
       suratPengantarUrl: json['surat_pengantar_url'] as String?,
       portofolioUrl: json['portofolio_url'] as String?,

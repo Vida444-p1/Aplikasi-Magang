@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/csv_export_helper.dart';
+import '../../core/utils/time_helper.dart';
 import '../../providers/application_provider.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../../widgets/status_badge.dart';
@@ -289,7 +289,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
                                       const SizedBox(width: 6),
                                       Flexible(
                                         child: Text(
-                                          'Mendaftar: ${DateFormat('dd MMMM yyyy, HH:mm').format(app.tanggalDaftar)} WIB',
+                                          'Mendaftar: ${TimeHelper.formatDateTime(app.tanggalDaftar)}',
                                           style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
                                         ),
                                       ),

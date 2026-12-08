@@ -28,7 +28,7 @@ class NotificationModel {
       tipe: json['tipe'] as String? ?? 'info',
       isRead: json['is_read'] as bool? ?? false,
       linkTarget: json['link_target'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now(),
+      createdAt: (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()).toLocal(),
     );
   }
 }

@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import 'app_sidebar.dart';
+import 'live_clock_badge.dart';
 
 class ResponsiveScaffold extends ConsumerStatefulWidget {
   final Widget body;
@@ -123,6 +124,12 @@ class _ResponsiveScaffoldState extends ConsumerState<ResponsiveScaffold> {
           ],
         ),
         actions: [
+          // Live Real-Time Clock sesuai zona waktu perangkat/browser
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Center(child: LiveClockBadge(compact: !isDesktop)),
+          ),
+
           // Theme Toggle Button (Light/Dark Switcher)
           Container(
             margin: const EdgeInsets.only(right: 6),

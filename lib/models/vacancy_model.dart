@@ -67,7 +67,7 @@ class VacancyModel {
       status: json['status'] as String? ?? 'aktif',
       namaPerusahaan: nama,
       alamatPerusahaan: alamat,
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
+      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString())?.toLocal() : null,
     );
   }
 

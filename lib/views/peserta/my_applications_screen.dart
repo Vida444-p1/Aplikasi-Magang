@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/time_helper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/application_provider.dart';
 import '../../widgets/responsive_scaffold.dart';
@@ -476,7 +476,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
-                                            'Diajukan pada: ${DateFormat('dd MMMM yyyy, HH:mm').format(app.tanggalDaftar)} WIB',
+                                            'Diajukan pada: ${TimeHelper.formatDateTime(app.tanggalDaftar)}',
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(fontSize: 12, color: AppTheme.mutedText(context)),
                                           ),
