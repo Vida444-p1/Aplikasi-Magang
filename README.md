@@ -1,121 +1,70 @@
-# 🚀 Aplikasi Magang (Prototipe Terpadu)
+# Magangin — Platform Manajemen Magang Terpadu Berbasis AI
 
-**Versi:** 1.0  
-**Techstack Utama:** 
-- **Frontend / Client:** Flutter (Web & Multiplatform)
-- **Backend & Database:** Supabase (PostgreSQL, Supabase Auth, Row Level Security, Storage Buckets)
-- **Serverless API:** Supabase Edge Functions (TypeScript / Deno)
-- **State Management:** Flutter Riverpod
-- **Routing:** GoRouter
+**Magangin** adalah ekosistem digital *end-to-end* berbasis **Web (Desktop & Mobile)** dan **Android Mobile (APK)** untuk pencarian lowongan magang, pendaftaran berkas terstruktur, seleksi kandidat otomatis berbasis *Explainable AI*, pencatatan logbook harian dengan *Timestamp Lock*, serta penerbitan rekap & sertifikat PDF.
+
+- **Identitas Pembuat:** Vida Rizki Prasetyo (`25523013`)
+- **Live Web Deployment (Vercel):** https://magangin-phi.vercel.app
+- **Laporan Progres:** [LAPORAN_PROGRES_MAGANGIN.md](LAPORAN_PROGRES_MAGANGIN.md)
 
 ---
 
-## 📌 Ringkasan Sistem
+## Fitur Utama
 
-Aplikasi Magang merupakan platform digital terpadu untuk menghubungkan **Mahasiswa/Peserta Magang**, **Perusahaan/Instansi**, dan **Admin/Koordinator Kampus** dalam 3 pilar fungsional utama:
-1. **Pencarian Lowongan Magang**: Penemuan lowongan lengkap dengan filter posisi, bidang, lokasi, sistem kerja (WFO/WFH/Hybrid), kuota, dan deadline.
-2. **Pendaftaran Peserta**: Pengajuan berkas (CV, surat rekomendasi, portofolio) dengan status terstruktur (*Menunggu* $\rightarrow$ *Diproses* $\rightarrow$ *Diterima* / *Ditolak*).
-3. **Monitoring Kegiatan (Logbook)**: Pencatatan harian jam kerja dan aktivitas magang peserta, dilengkapi perhitungan progres otomatis serta catatan umpan balik pembimbing.
-
----
-
-## 📂 Struktur Proyek
-
-```text
-Aplikasi Magang/
-├── .env                              # Variabel lingkungan (Supabase URL & Anon Key)
-├── .env.example                      # Contoh template kredensial
-├── pubspec.yaml                      # Konfigurasi dependensi Flutter
-│
-├── web/                              # Konfigurasi Flutter Web
-│   ├── index.html                    # Entry point HTML dengan font & loading spinner
-│   └── manifest.json                 # Web App Manifest
-│
-├── lib/
-│   ├── main.dart                     # Entry point Flutter & inisialisasi Riverpod
-│   ├── core/
-│   │   ├── constants/app_constants.dart
-│   │   ├── router/app_router.dart    # Konfigurasi routing GoRouter
-│   │   ├── theme/app_theme.dart      # Design system & palet warna modern
-│   │   └── utils/supabase_config.dart # Inisialisasi klien Supabase
-│   ├── models/                       # Data Model & Serializer JSON
-│   │   ├── profile_model.dart        # UserProfile, PesertaProfile, PerusahaanProfile
-│   │   ├── vacancy_model.dart        # Lowongan Magang
-│   │   ├── application_model.dart    # Berkas Pendaftaran & Status
-│   │   ├── activity_model.dart       # Logbook Harian & Monitoring
-│   │   └── notification_model.dart   # In-app Notification
-│   ├── services/                     # Layanan Komunikasi Supabase & Edge Function
-│   │   ├── auth_service.dart
-│   │   ├── vacancy_service.dart
-│   │   ├── application_service.dart
-│   │   ├── activity_service.dart
-│   │   └── notification_service.dart
-│   ├── providers/                    # Riverpod State Management
-│   │   ├── auth_provider.dart        # Session & Switch Role Demo
-│   │   ├── vacancy_provider.dart     # Filter, Search, & List Lowongan
-│   │   ├── application_provider.dart
-│   │   └── activity_provider.dart
-│   ├── widgets/                      # Komponen UI Reusable
-│   │   ├── app_sidebar.dart          # Navigasi samping responsif + role switcher
-│   │   ├── responsive_scaffold.dart  # Wrapper Scaffold Web & Mobile
-│   │   ├── custom_button.dart
-│   │   ├── custom_text_field.dart
-│   │   ├── stat_card.dart
-│   │   └── status_badge.dart
-│   └── views/                        # Halaman Antarmuka (3 Peran)
-│       ├── auth/                     # Login & Register
-│       ├── peserta/                  # Dashboard, Lowongan, Detail, Apply, Status, Logbook, Profil
-│       ├── perusahaan/               # Dashboard, Kelola Lowongan, Form Lowongan, Pelamar, Monitoring
-│       ├── admin/                    # Dashboard, Manajemen User, Lowongan, Rekap Logbook
-│       └── common/                   # Pusat Notifikasi
-│
-└── supabase/
-    ├── migrations/
-    │   └── 20260928000001_initial_schema.sql # Skema PostgreSQL, RLS, & Trigger Auth
-    └── functions/
-        ├── update-application-status/index.ts # Edge Function pengubah status & auto-notif
-        ├── generate-logbook-summary/index.ts  # Edge Function rekapitulasi progres logbook
-        └── send-notification/index.ts         # Edge Function pengirim notifikasi
-```
+1. **Multi-Role & RBAC (3 Peran):**
+   - **Mahasiswa / Peserta:** Eksplorasi lowongan, simulasi peluang lolos & estimasi uang saku (ML), pendaftaran wajib berkas (CV, Surat Pengantar, Portofolio), pelacakan status *real-time*, Logbook harian (*Timestamp Lock* H-3), **Ringkas AI (Gemini)**, dan ekspor PDF.
+   - **Perusahaan / Mitra Industri:** Manajemen & Edit lowongan (dengan proteksi kepemilikan perusahaan), **Buat Draf Lowongan Otomatis (Gemini AI)**, Review Berkas & dokumen asli, **Evaluasi AI Otomatis (SVM, Logistic Regression, Naive Bayes)**, validasi logbook (*Batch Approval*), serta Evaluasi & Sertifikat Magang PDF.
+   - **Admin / Koordinator Kampus:** Monitoring seluruh peserta, deteksi dini sentimen kendala privat, manajemen lowongan & pengguna.
+2. **Integrasi Backend & Auth:** Supabase PostgreSQL, Supabase Storage, dan **Google Login**.
+3. **AI Generatif:** Google **Gemini 3.5 Flash-Lite API** (`models/gemini-3.5-flash-lite`).
+4. **Machine Learning (4 Algoritma):** Linear Regression, Logistic Regression (Sigmoid), Support Vector Machine (SVM), dan Multinomial Naive Bayes.
 
 ---
 
-## 🛠️ Langkah-Langkah Menjalankan Proyek
+## Petunjuk Singkat Menjalankan Aplikasi
 
-### 1. Persiapan Database Supabase
-1. Buat proyek baru di [Supabase Dashboard](https://supabase.com).
-2. Buka menu **SQL Editor** pada dashboard Supabase.
-3. Salin seluruh isi file [`supabase/migrations/20260928000001_initial_schema.sql`](file:///c:/FSD/Aplikasi%20Magang/supabase/migrations/20260928000001_initial_schema.sql) dan klik **Run**.
-4. Skema tabel, Row Level Security (RLS), trigger pembuatan profil otomatis, dan storage bucket (`documents` & `activity-attachments`) akan langsung terpasang.
+### Prasyarat
+- **Flutter SDK** (`>= 3.3.0`, channel `stable`)
+- **Android Studio / Android SDK** (untuk build/run Android) atau **Chrome** (untuk Web)
+- Akun **Supabase** dan **Gemini API Key** (Google AI Studio)
 
-### 2. Konfigurasi Edge Functions
-Jika Anda memiliki Supabase CLI yang terpasang:
+### 1. Clone Repository
 ```bash
-supabase functions deploy update-application-status
-supabase functions deploy generate-logbook-summary
-supabase functions deploy send-notification
+git clone https://github.com/Vida444-p1/Aplikasi-Magang.git
+cd Aplikasi-Magang
 ```
 
-### 3. Konfigurasi File Lingkungan (.env)
-Buka file `.env` di direktori proyek dan masukkan URL serta Anon Key dari proyek Supabase Anda:
+### 2. Konfigurasi Environment (`.env`)
+Salin file `.env.example` menjadi `.env` di folder utama project, lalu isi kredensial Anda:
 ```env
-SUPABASE_URL=https://<your-project-id>.supabase.co
-SUPABASE_ANON_KEY=eyJhbGciOi...
+SUPABASE_URL=https://<project-id>.supabase.co
+SUPABASE_ANON_KEY=<supabase-anon-key>
+GEMINI_API_KEY=<gemini-api-key>
 ```
+*(Jalankan migrasi SQL di folder `supabase/migrations/` pada Supabase SQL Editor jika membuat database baru.)*
 
-### 4. Menjalankan Aplikasi Flutter Web
-Pastikan Flutter SDK terpasang di komputer Anda. Jalankan perintah berikut:
+### 3. Install Dependensi
 ```bash
-# 1. Ambil paket dependensi
 flutter pub get
-
-# 2. Jalankan aplikasi pada browser Chrome
-flutter run -d chrome
 ```
 
----
+### 4. Menjalankan Aplikasi
+- **Di Web (Chrome):**
+  ```bash
+  flutter run -d chrome
+  ```
+- **Di Android (Emulator / HP via USB Debugging):**
+  ```bash
+  flutter run
+  ```
 
-## 🎭 Fitur Demonstrasi Role Cepat (Demo Switcher)
-
-Untuk memudahkan presentasi dan evaluasi pengujian tanpa perlu repot logout-login berulang kali, aplikasi dilengkapi **Peralihan Role Instan**:
-* Klik chip role **Peserta**, **Perusahaan**, atau **Admin** di sidebar kiri atau halaman login untuk langsung merasakan perspektif dan fitur masing-masing pengguna secara real-time.
+### 5. Build Produksi (APK & Web)
+- **Build Android APK Release:**
+  ```bash
+  flutter build apk --release
+  ```
+  Hasil APK tersedia di `build/app/outputs/flutter-apk/app-release.apk`.
+- **Build Web Release:**
+  ```bash
+  flutter build web --release
+  ```
+  Hasil Web tersedia di folder `build/web/` (siap di-deploy ke Vercel/Netlify).
